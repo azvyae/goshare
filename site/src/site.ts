@@ -14,6 +14,7 @@ export const AZVYA: Record<Lang, string> = { id: "https://azvya.dev/", en: "http
 export const PATHS = {
     home: { id: "/", en: "/en/" },
     install: { id: "/unduh", en: "/en/install" },
+    guides: { id: "/panduan", en: "/en/guides" },
     help: { id: "/bantuan", en: "/en/help" },
 } as const satisfies Record<string, Record<Lang, string>>;
 export type PageKey = keyof typeof PATHS;
@@ -44,7 +45,9 @@ export const REMOVE: Record<Kind, string> = {
 /** Where the file of an address is written. */
 export const fileOf = (path: string) => (path.endsWith("/") ? `${path}index.html` : `${path}.html`);
 /** Share image of an address. */
-export const shareImage = (key: PageKey, lang: Lang) => `/og/${lang}-${key}.jpg`;
+export const shareImage = (path: string) => `/og/${path.startsWith("/en/") ? "en" : "id"}-${path.replace(/^\/(en\/)?/, "") || "home"}.jpg`;
+export const day = (lang: Lang, date: string) =>
+    new Date(`${date}T00:00:00Z`).toLocaleDateString(lang === "id" ? "id-ID" : "en-GB", { dateStyle: "long", timeZone: "UTC" });
 
 export const escape = (text: string) =>
     text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");

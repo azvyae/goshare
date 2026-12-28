@@ -15,7 +15,8 @@ export interface Copy {
     language: string;
     copy: string;
     copied: string;
-    h1: string;
+    /** The two halves of the headline: the phone's side and the computer's. */
+    h1: [string, string];
     lead: string;
     download: string;
     source: string;
@@ -35,6 +36,8 @@ export interface Copy {
     carry: { title: string; items: [string, string][] };
     shell: { title: string; body: string };
     get: { title: string; body: string; all: string };
+    guides: { title: string; lead: string; h1: string; short: string; contents: string; next: string; updated: string };
+    kofi: string;
     faq: { title: string; items: [string, string][] };
     install: {
         title: string;
@@ -75,7 +78,7 @@ export const COPY: Record<Lang, Copy> = {
     id: {
         pages: {
             home: {
-                title: "GoShare, Quick Share buat Linux",
+                title: "GoShare, Quick Share di Linux",
                 description:
                     "Kirim foto, file, link, dan teks antara Linux dan HP Android lewat Quick Share. Di HP nggak perlu install apa-apa. Gratis dan open source.",
             },
@@ -84,6 +87,11 @@ export const COPY: Record<Lang, Copy> = {
                 description:
                     "Unduh paket .deb, .rpm, atau Arch, jalankan satu perintah, lalu laptop Linux lu muncul di Quick Share HP Android. Ada juga cara menghapusnya.",
             },
+            guides: {
+                title: "Panduan kirim file antara HP Android dan laptop",
+                description:
+                    "Sepuluh panduan kirim file antara HP Android dan laptop: Quick Share, kabel data, Bluetooth, file besar, dan foto yang tetap tajam setelah dikirim.",
+            },
             help: {
                 title: "HP nggak nemu laptop di Quick Share? Cek ini",
                 description:
@@ -91,13 +99,13 @@ export const COPY: Record<Lang, Copy> = {
             },
             lost: { title: "Halamannya nggak ada, GoShare", description: "Halaman ini nggak ada di situs GoShare. Mulai lagi dari beranda." },
         },
-        nav: { home: "Beranda", install: "Unduh", help: "Bantuan" },
+        nav: { home: "Beranda", install: "Unduh", guides: "Panduan", help: "Bantuan" },
         skip: "Langsung ke isi",
         menu: "Menu",
         language: "Bahasa",
         copy: "Salin",
         copied: "Tersalin",
-        h1: "Quick Share buat Linux",
+        h1: ["Quick Share", "di Linux"],
         lead: "Kirim foto, file, link, dan teks antara laptop Linux dan HP Android. Di HP nggak perlu install apa-apa, karena Quick Share-nya udah ada di sana.",
         download: "Unduh GoShare",
         source: "Lihat kodenya",
@@ -125,7 +133,7 @@ export const COPY: Record<Lang, Copy> = {
             title: "Dari laptop ke HP",
             steps: [
                 "Taruh file atau folder di jendela GoShare.",
-                "Pilih HP-nya di daftar.",
+                "Di HP, buka Quick Share dan pilih Terima. Lalu pilih HP itu di laptop.",
                 "Terima di HP. File-nya masuk ke folder unduhan.",
             ],
             alt: "Jendela GoShare memilih tujuan untuk Laporan Desember.pdf: Iris, Galaxy Tab S9, atau HP tanpa nama",
@@ -148,6 +156,16 @@ export const COPY: Record<Lang, Copy> = {
             body: "Satu paket, satu perintah.",
             all: "Lihat cara install-nya",
         },
+        guides: {
+            title: "Lagi cari cara kirim file?",
+            lead: "Sepuluh panduan singkat, termasuk buat yang nggak pakai GoShare.",
+            h1: "Panduan kirim file HP dan laptop",
+            short: "Tiap halaman menjawab satu masalah. Banyak yang nggak butuh GoShare sama sekali, dan kalau cara lain lebih cocok, itu yang ditulis.",
+            contents: "Di halaman ini",
+            next: "Baca juga",
+            updated: "Diperbarui",
+        },
+        kofi: "Traktir kopi di Ko-fi",
         faq: {
             title: "Yang sering ditanya",
             items: [
@@ -198,7 +216,7 @@ export const COPY: Record<Lang, Copy> = {
                     title: "Cek siapa yang boleh melihat",
                     body: [
                         "Laptop nggak muncul di HP? Di bagian atas jendela GoShare, pilih Visible.",
-                        "HP nggak muncul di laptop? Di HP, buka setelan Quick Share dan izinkan semua orang berbagi dengan lu.",
+                        "HP nggak muncul di laptop? Di HP, buka Quick Share dari menu geser atas dan pilih Terima. HP cuma kelihatan selama halaman itu terbuka.",
                     ],
                 },
                 {
@@ -243,6 +261,11 @@ export const COPY: Record<Lang, Copy> = {
                 description:
                     "Download the .deb, .rpm or Arch package, run one command, and your Linux laptop shows up in Quick Share on Android. How to remove it is here too.",
             },
+            guides: {
+                title: "Guides: files between Android and Linux",
+                description:
+                    "Ten guides to moving files between Android phones and Linux: Quick Share on Ubuntu and Mint, USB trouble, AirDrop alternatives, and the command line.",
+            },
             help: {
                 title: "Quick Share can't find your Linux laptop? Check these",
                 description:
@@ -250,13 +273,13 @@ export const COPY: Record<Lang, Copy> = {
             },
             lost: { title: "This page does not exist, GoShare", description: "This page is not on the GoShare website. Start again from the home page." },
         },
-        nav: { home: "Home", install: "Install", help: "Help" },
+        nav: { home: "Home", install: "Install", guides: "Guides", help: "Help" },
         skip: "Skip to content",
         menu: "Menu",
         language: "Language",
         copy: "Copy",
         copied: "Copied",
-        h1: "Quick Share for Linux",
+        h1: ["Quick Share", "for Linux"],
         lead: "Send photos, files, links and text between your Linux laptop and an Android phone. There is nothing to install on the phone, because Quick Share is already there.",
         download: "Get GoShare",
         source: "See the code",
@@ -282,7 +305,11 @@ export const COPY: Record<Lang, Copy> = {
         },
         send: {
             title: "From laptop to phone",
-            steps: ["Drop files or folders on the GoShare window.", "Pick the phone from the list.", "Accept on the phone. The files land in its downloads."],
+            steps: [
+                "Drop files or folders on the GoShare window.",
+                "On the phone, open Quick Share and choose Receive. Then pick it on the laptop.",
+                "Accept on the phone. The files land in its downloads.",
+            ],
             alt: "The GoShare window choosing where to send Laporan Desember.pdf: Iris, Galaxy Tab S9 or an unnamed phone",
         },
         carry: {
@@ -299,6 +326,16 @@ export const COPY: Record<Lang, Copy> = {
             body: "`goshare-cli` comes with it, for scripts and for computers without a screen.",
         },
         get: { title: "Put it on your Linux", body: "One package, one command.", all: "See how to install it" },
+        guides: {
+            title: "Just need to move a file?",
+            lead: "Ten short guides, including for people who don't use GoShare.",
+            h1: "Guides to moving files between Android and Linux",
+            short: "Each page solves one problem. Many of them don't need GoShare at all, and where another tool does the job better, the page says so.",
+            contents: "On this page",
+            next: "Read next",
+            updated: "Updated",
+        },
+        kofi: "Buy me a coffee on Ko-fi",
         faq: {
             title: "Common questions",
             items: [
@@ -348,7 +385,7 @@ export const COPY: Record<Lang, Copy> = {
                     title: "Check who can see whom",
                     body: [
                         "Laptop missing on the phone? At the top of the GoShare window, choose Visible.",
-                        "Phone missing on the laptop? On the phone, open the Quick Share settings and let everyone share with you.",
+                        "Phone missing on the laptop? On the phone, open Quick Share from the quick settings and choose Receive. It is only visible while that page is open.",
                     ],
                 },
                 {

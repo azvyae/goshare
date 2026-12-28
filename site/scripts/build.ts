@@ -2,7 +2,8 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, extname, join } from "node:path";
 import { COPY } from "../src/copy";
-import { appIcon, page } from "../src/page";
+import { GUIDES } from "../src/guides";
+import { appIcon, corePage, guidePage, lostPage } from "../src/page";
 import { fileOf, LANGS, ORIGIN, PAGES, PATHS, REPO, shareImage, UPDATED } from "../src/site";
 
 const SITE = join(import.meta.dir, "..");
@@ -33,7 +34,7 @@ ${SITEMAP_POLICY}
 const overview = () =>
     `# GoShare\n\n> ${COPY.en.pages.home.description}\n${LANGS.map(
         (lang) =>
-            `\n## ${{ id: "Bahasa Indonesia", en: "English" }[lang]}\n\n${PAGES.map((k) => `- [${COPY[lang].pages[k].title}](${ORIGIN}${PATHS[k][lang]}): ${COPY[lang].pages[k].description}`).join("\n")}\n`,
+            `\n## ${{ id: "Bahasa Indonesia", en: "English" }[lang]}\n\n${PAGES.map((k) => `- [${COPY[lang].pages[k].title}](${ORIGIN}${PATHS[k][lang]}): ${COPY[lang].pages[k].description}`).join("\n")}\n${GUIDES[lang].map((g) => `- [${g.h1}](${ORIGIN}${g.path}): ${g.description}`).join("\n")}\n`,
     ).join("")}\n## Source\n\n- [GitHub](${REPO}): GPL-3.0\n`;
 
 /** The whole site, as the path of each file and what is in it. */
@@ -52,21 +53,26 @@ export async function render(): Promise<Map<string, string | Uint8Array>> {
         if (!path) throw new Error(`No asset named ${name}`);
         return path;
     };
-    for (const name of ["rubik.woff2", "receive.webp", "send.webp"]) publish(name, read(`src/assets/${name}`));
+    for (const name of ["funnel-display.woff2", "funnel-sans.woff2", "receive.webp", "send.webp"]) publish(name, read(`src/assets/${name}`));
     publish("icon.svg", appIcon());
-    publish("styles.css", read("src/styles.css").toString().replace("rubik.woff2", asset("rubik.woff2")));
+    publish("styles.css", read("src/styles.css").toString().replace(/funnel-\w+\.woff2/g, asset));
     const bundle = await Bun.build({ entrypoints: [join(SITE, "src/main.js")], minify: true, target: "browser" });
     publish("main.js", await bundle.outputs[0].text());
 
     for (const lang of LANGS) {
-        for (const key of PAGES) {
-            files.set(fileOf(PATHS[key][lang]), page(key, lang, asset));
-            files.set(shareImage(key, lang), read(`src/assets${shareImage(key, lang)}`));
-        }
-        files.set(`${PATHS.home[lang]}404.html`, page("lost", lang, asset));
+        const places: [path: string, updated: string][] = [];
+        const add = (path: string, updated: string, html: string) => {
+            files.set(fileOf(path), html);
+            files.set(shareImage(path), read(`src/assets${shareImage(path)}`));
+            places.push([path, updated]);
+        };
+        for (const key of PAGES) add(PATHS[key][lang], UPDATED, corePage(key, lang, asset));
+        for (const guide of GUIDES[lang]) add(guide.path, guide.updated, guidePage(guide, asset));
+        files.set(`${PATHS.home[lang]}404.html`, lostPage(lang, asset));
+        // One sitemap per language, like the other azvya.dev sites.
         files.set(
             `${PATHS.home[lang]}sitemap.xml`,
-            `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${PAGES.map((k) => `<url><loc>${ORIGIN}${PATHS[k][lang]}</loc><lastmod>${UPDATED}</lastmod></url>`).join("")}</urlset>\n`,
+            `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${places.map(([path, updated]) => `<url><loc>${ORIGIN}${path}</loc><lastmod>${updated}</lastmod></url>`).join("")}</urlset>\n`,
         );
     }
     files.set("/llms.txt", overview());
