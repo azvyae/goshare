@@ -15,7 +15,7 @@ import (
 
 func TestAdvertFits(t *testing.T) {
 	id := nearby.EndpointID{'A', 'B', 'C', 'D'}
-	full := fullAdvert(id, nearby.Device{Name: "Aurelia", Type: nearby.DeviceLaptop})
+	full := fullAdvert(id, nearby.Device{Name: "Laptop", Type: nearby.DeviceLaptop})
 	h := advertHeader(full)
 	// Flags, the service UUID and the service data have to fit in 31 bytes.
 	if n := 3 + 4 + 4 + len(h); n > 31 {
@@ -31,7 +31,7 @@ func TestAdvertFits(t *testing.T) {
 		t.Errorf("full = %x", full)
 	}
 	d, err := nearby.DecodeEndpointInfo(inner[9 : 9+int(inner[8])])
-	if err != nil || d.Name != "Aurelia" || d.Type != nearby.DeviceLaptop {
+	if err != nil || d.Name != "Laptop" || d.Type != nearby.DeviceLaptop {
 		t.Errorf("device = %+v, %v", d, err)
 	}
 	if 2+2+len(senderBeacon) > 31 {

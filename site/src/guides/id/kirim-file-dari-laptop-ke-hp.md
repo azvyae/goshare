@@ -29,10 +29,10 @@ Yang ini jangan dipakai buat password. Teks yang diterima bisa tersimpan di papa
 
 ```sh
 goshare-cli list
-goshare-cli send -to Iris laporan.pdf
+goshare-cli send -to Phone laporan.pdf
 ```
 
-Ganti `Iris` dengan nama HP lu, seperti yang muncul di perintah pertama.
+Ganti `Phone` dengan nama HP lu, seperti yang muncul di perintah pertama.
 
 ## Tanpa install apa-apa di laptop
 

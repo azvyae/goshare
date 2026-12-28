@@ -374,8 +374,8 @@ func TestNamesAreNeverReplaced(t *testing.T) {
 
 func TestEndpointInfo(t *testing.T) {
 	t.Parallel()
-	d, err := DecodeTXT(EncodeTXT(EncodeEndpointInfo(Device{Name: "Aurelia", Type: DeviceLaptop})))
-	if err != nil || d != (Device{Name: "Aurelia", Type: DeviceLaptop}) {
+	d, err := DecodeTXT(EncodeTXT(EncodeEndpointInfo(Device{Name: "Laptop", Type: DeviceLaptop})))
+	if err != nil || d != (Device{Name: "Laptop", Type: DeviceLaptop}) {
 		t.Errorf("got %+v, %v", d, err)
 	}
 	// A phone that hides its name sends 17 bytes.
