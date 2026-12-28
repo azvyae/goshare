@@ -1,0 +1,384 @@
+// Every sentence of the site. Text between backticks becomes code.
+import type { Kind, Lang, PageKey } from "./site";
+
+interface Help {
+    title: string;
+    body: string[];
+    code?: string;
+}
+
+export interface Copy {
+    pages: Record<PageKey | "lost", { title: string; description: string }>;
+    nav: Record<PageKey, string>;
+    skip: string;
+    menu: string;
+    language: string;
+    copy: string;
+    copied: string;
+    h1: string;
+    lead: string;
+    download: string;
+    source: string;
+    facts: string;
+    demo: {
+        label: string;
+        hint: string;
+        throw: string;
+        waiting: string;
+        asks: string;
+        sending: string;
+        sent: string;
+        declined: string;
+    };
+    receive: { title: string; steps: string[]; alt: string };
+    send: { title: string; steps: string[]; alt: string };
+    carry: { title: string; items: [string, string][] };
+    shell: { title: string; body: string };
+    get: { title: string; body: string; all: string };
+    faq: { title: string; items: [string, string][] };
+    install: {
+        title: string;
+        lead: string;
+        systems: Record<Kind, string>;
+        button: Record<Kind, string>;
+        then: string;
+        afterTitle: string;
+        after: string[];
+        needsTitle: string;
+        needs: string[];
+        checkTitle: string;
+        check: string;
+        removeTitle: string;
+        remove: string;
+        sourceTitle: string;
+        build: string;
+    };
+    help: { title: string; lead: string; items: Help[]; still: string; report: string };
+    lost: { title: string; body: string; home: string };
+    foot: { line: string; changes: string; license: string; by: string; report: string; mark: string };
+}
+
+const CLI = `goshare-cli list
+goshare-cli send -to Iris foto.jpg
+goshare-cli send -to Iris -text "https://azvya.dev"
+goshare-cli receive -dir ~/Downloads`;
+export const SHELL: Record<Lang, string> = { id: CLI, en: CLI.replace("foto.jpg", "photo.jpg") };
+
+const FIREWALL = `# Ubuntu, Debian (ufw)
+sudo ufw allow 53601/tcp
+
+# Fedora (firewalld)
+sudo firewall-cmd --permanent --add-service=mdns --add-port=53601/tcp
+sudo firewall-cmd --reload`;
+
+export const COPY: Record<Lang, Copy> = {
+    id: {
+        pages: {
+            home: {
+                title: "GoShare, Quick Share buat Linux",
+                description:
+                    "Kirim foto, file, link, dan teks antara Linux dan HP Android lewat Quick Share. Di HP nggak perlu install apa-apa. Gratis dan open source.",
+            },
+            install: {
+                title: "Unduh GoShare untuk Ubuntu, Debian, Fedora, dan Arch",
+                description:
+                    "Unduh paket .deb, .rpm, atau Arch, jalankan satu perintah, lalu laptop Linux lu muncul di Quick Share HP Android. Ada juga cara menghapusnya.",
+            },
+            help: {
+                title: "HP nggak nemu laptop di Quick Share? Cek ini",
+                description:
+                    "Yang perlu dicek waktu HP Android dan laptop Linux nggak saling ketemu di Quick Share: jaringan Wi-Fi, firewall, Bluetooth, dan setelan di HP.",
+            },
+            lost: { title: "Halamannya nggak ada, GoShare", description: "Halaman ini nggak ada di situs GoShare. Mulai lagi dari beranda." },
+        },
+        nav: { home: "Beranda", install: "Unduh", help: "Bantuan" },
+        skip: "Langsung ke isi",
+        menu: "Menu",
+        language: "Bahasa",
+        copy: "Salin",
+        copied: "Tersalin",
+        h1: "Quick Share buat Linux",
+        lead: "Kirim foto, file, link, dan teks antara laptop Linux dan HP Android. Di HP nggak perlu install apa-apa, karena Quick Share-nya udah ada di sana.",
+        download: "Unduh GoShare",
+        source: "Lihat kodenya",
+        facts: "Gratis dan open source. Untuk Ubuntu, Debian, Fedora, dan Arch.",
+        demo: {
+            label: "Demo mengirim foto dari HP ke laptop",
+            hint: "Lempar fotonya ke laptop",
+            throw: "Kirim foto ke laptop",
+            waiting: "Cocokkan PIN 9251",
+            asks: "Iris mau kirim foto. Terima di jendela GoShare.",
+            sending: "Mengirim…",
+            sent: "Terkirim",
+            declined: "Ditolak",
+        },
+        receive: {
+            title: "Dari HP ke laptop",
+            steps: [
+                "Buka foto atau file di HP, pilih Bagikan, lalu Quick Share.",
+                "Pilih nama laptop lu.",
+                "Cocokkan empat angka PIN di HP dan laptop, lalu klik Accept.",
+            ],
+            alt: "Jendela GoShare: dua file dari Iris menunggu diterima dengan PIN 9251, tiga file sedang dikirim",
+        },
+        send: {
+            title: "Dari laptop ke HP",
+            steps: [
+                "Taruh file atau folder di jendela GoShare.",
+                "Pilih HP-nya di daftar.",
+                "Terima di HP. File-nya masuk ke folder unduhan.",
+            ],
+            alt: "Jendela GoShare memilih tujuan untuk Laporan Desember.pdf: Iris, Galaxy Tab S9, atau HP tanpa nama",
+        },
+        carry: {
+            title: "Kecil, dan nggak ganggu",
+            items: [
+                ["Tanya dulu", "Sebelum ada yang disimpan, muncul notifikasi. Lu yang pilih terima atau tolak."],
+                ["Tetap di jaringan lu", "File jalan langsung antara dua perangkat dan dienkripsi. Nggak lewat server siapa pun."],
+                ["Siap dari login", "Bisa jalan otomatis waktu login dan nunggu di tray, jadi jendelanya nggak perlu dibuka."],
+                ["Bisa sembunyi", "Laptop bisa kelihatan terus, kelihatan 10 menit aja, atau nggak kelihatan sama sekali."],
+            ],
+        },
+        shell: {
+            title: "Dari terminal juga bisa",
+            body: "`goshare-cli` ikut terpasang. Cocok buat skrip, atau komputer yang nggak punya layar.",
+        },
+        get: {
+            title: "Unduh buat Linux lu",
+            body: "Satu paket, satu perintah.",
+            all: "Lihat cara install-nya",
+        },
+        faq: {
+            title: "Yang sering ditanya",
+            items: [
+                ["Bisa buat iPhone?", "Belum. GoShare memakai protokol Quick Share, yang ada di HP Android."],
+                ["Perlu internet?", "Nggak. Yang penting laptop dan HP ada di jaringan Wi-Fi yang sama."],
+                ["Harus punya Bluetooth?", "Nggak wajib. Tapi tanpa Bluetooth, ada HP yang nggak nemu laptop lu."],
+                ["Apa ini buatan Google?", "Bukan. GoShare ditulis ulang dari rquickshare, proyek open source, dan nggak ada hubungannya dengan Google. Quick Share adalah merek dagang Google."],
+                ["Aplikasinya berbahasa Indonesia?", "Belum. Tulisan di jendela aplikasinya masih bahasa Inggris."],
+            ],
+        },
+        install: {
+            title: "Unduh GoShare",
+            lead: "Pilih paket buat sistem lu, buka terminal di folder unduhan, lalu jalankan perintahnya.",
+            systems: { deb: "Ubuntu dan Debian", rpm: "Fedora", arch: "Arch" },
+            button: { deb: "Unduh .deb", rpm: "Unduh .rpm", arch: "Unduh paket Arch" },
+            then: "Lalu jalankan",
+            afterTitle: "Setelah terpasang",
+            after: [
+                "Buka GoShare dari menu aplikasi.",
+                "Di HP, buka satu foto, pilih Bagikan, lalu Quick Share. Nama laptop lu harusnya muncul.",
+                "Mau GoShare siap sejak login? Nyalakan Start at Login di menu Preferences.",
+            ],
+            needsTitle: "Yang dibutuhkan",
+            needs: [
+                "Komputer Intel atau AMD 64-bit. Paket untuk ARM belum ada.",
+                "Ubuntu 26.04, Debian 13, Fedora 44, atau yang lebih baru. Arch yang sudah diperbarui juga bisa.",
+                "Ubuntu 24.04 dan Linux Mint 22 belum bisa, karena libadwaita di sana masih versi 1.5 dan GoShare butuh 1.6.",
+            ],
+            checkTitle: "Periksa unduhan",
+            check: "Paketnya dibuat oleh GitHub Actions langsung dari kode yang terbuka. Dengan GitHub CLI, lu bisa memastikan file yang diunduh memang berasal dari sana:",
+            removeTitle: "Menghapus GoShare",
+            remove: "Setelan lu tetap ada di `~/.config/goshare`. Hapus folder itu kalau sudah nggak dibutuhkan.",
+            sourceTitle: "Build sendiri",
+            build: "Butuh Go 1.26 atau yang lebih baru, tanpa compiler C. Hasilnya dipasang buat akun lu saja, di `~/.local`.",
+        },
+        help: {
+            title: "HP dan laptop nggak saling ketemu?",
+            lead: "Biasanya penyebabnya salah satu dari ini. Cek satu-satu dari atas.",
+            items: [
+                {
+                    title: "Pastikan jaringannya sama",
+                    body: [
+                        "Laptop dan HP harus ada di Wi-Fi yang sama. VPN di salah satunya juga bisa bikin mereka nggak saling lihat, jadi matikan dulu.",
+                        "Wi-Fi tamu, kafe, kantor, dan kampus sering melarang perangkat saling terhubung. Coba pakai Wi-Fi rumah, atau hotspot dari HP lain.",
+                    ],
+                },
+                {
+                    title: "Cek siapa yang boleh melihat",
+                    body: [
+                        "Laptop nggak muncul di HP? Di bagian atas jendela GoShare, pilih Visible.",
+                        "HP nggak muncul di laptop? Di HP, buka setelan Quick Share dan izinkan semua orang berbagi dengan lu.",
+                    ],
+                },
+                {
+                    title: "Nyalakan Bluetooth",
+                    body: ["Sebagian HP baru mencari perangkat setelah menangkap sinyal Bluetooth dari laptop. Nyalakan di kedua perangkat."],
+                },
+                {
+                    title: "Buka satu port di firewall",
+                    body: [
+                        "GoShare biasanya memakai port yang berganti-ganti, jadi firewall yang aktif bisa memblokirnya. Tutup GoShare, tambahkan `\"port\": 53601` di `~/.config/goshare/config.json`, lalu izinkan port itu:",
+                    ],
+                    code: FIREWALL,
+                },
+                {
+                    title: "Lihat apa yang terjadi",
+                    body: ["Tutup GoShare sepenuhnya, lalu jalankan dari terminal. Semua yang terjadi di balik layar akan tampil di situ."],
+                    code: "goshare --verbose",
+                },
+            ],
+            still: "Masih belum ketemu? Laporkan di GitHub. Sertakan nama distro, model HP, dan isi terminal dari langkah terakhir.",
+            report: "Buat laporan",
+        },
+        lost: { title: "Halamannya nggak ada", body: "Alamatnya mungkin salah ketik, atau halamannya sudah pindah.", home: "Ke beranda" },
+        foot: {
+            line: "Kirim file antara Linux dan HP Android.",
+            changes: "Perubahan",
+            license: "Lisensi GPL-3.0",
+            by: "Dibuat Azvya Erstevan",
+            report: "Laporkan masalah",
+            mark: "Quick Share adalah merek dagang Google. GoShare nggak ada hubungannya dengan Google.",
+        },
+    },
+    en: {
+        pages: {
+            home: {
+                title: "GoShare, Quick Share for Linux",
+                description:
+                    "Send photos, files, links and text between Linux and Android phones over Quick Share. Nothing to install on the phone. Free and open source.",
+            },
+            install: {
+                title: "Install GoShare on Ubuntu, Debian, Fedora and Arch",
+                description:
+                    "Download the .deb, .rpm or Arch package, run one command, and your Linux laptop shows up in Quick Share on Android. How to remove it is here too.",
+            },
+            help: {
+                title: "Quick Share can't find your Linux laptop? Check these",
+                description:
+                    "What to check when an Android phone and a Linux laptop can't find each other over Quick Share: the Wi-Fi network, firewall, Bluetooth and phone settings.",
+            },
+            lost: { title: "This page does not exist, GoShare", description: "This page is not on the GoShare website. Start again from the home page." },
+        },
+        nav: { home: "Home", install: "Install", help: "Help" },
+        skip: "Skip to content",
+        menu: "Menu",
+        language: "Language",
+        copy: "Copy",
+        copied: "Copied",
+        h1: "Quick Share for Linux",
+        lead: "Send photos, files, links and text between your Linux laptop and an Android phone. There is nothing to install on the phone, because Quick Share is already there.",
+        download: "Get GoShare",
+        source: "See the code",
+        facts: "Free and open source. For Ubuntu, Debian, Fedora and Arch.",
+        demo: {
+            label: "Demo of sending a photo from a phone to a laptop",
+            hint: "Throw the photo at the laptop",
+            throw: "Send the photo to the laptop",
+            waiting: "Compare PIN 9251",
+            asks: "Iris wants to send a photo. Accept it in the GoShare window.",
+            sending: "Sending…",
+            sent: "Sent",
+            declined: "Declined",
+        },
+        receive: {
+            title: "From phone to laptop",
+            steps: [
+                "Open a photo or file on the phone, choose Share, then Quick Share.",
+                "Pick your laptop's name.",
+                "Check that both screens show the same four-digit PIN, then click Accept.",
+            ],
+            alt: "The GoShare window: two files from Iris waiting to be accepted with PIN 9251, three files on their way out",
+        },
+        send: {
+            title: "From laptop to phone",
+            steps: ["Drop files or folders on the GoShare window.", "Pick the phone from the list.", "Accept on the phone. The files land in its downloads."],
+            alt: "The GoShare window choosing where to send Laporan Desember.pdf: Iris, Galaxy Tab S9 or an unnamed phone",
+        },
+        carry: {
+            title: "Small, and out of your way",
+            items: [
+                ["It asks first", "A notification appears before anything is saved. You accept or decline."],
+                ["It stays on your network", "Files go straight from one device to the other, encrypted. They never pass through anyone's server."],
+                ["Ready from login", "It can start when you log in and wait in the tray, so the window can stay closed."],
+                ["It can hide", "Your laptop can be visible all the time, for 10 minutes, or not at all."],
+            ],
+        },
+        shell: {
+            title: "Works from a terminal too",
+            body: "`goshare-cli` comes with it, for scripts and for computers without a screen.",
+        },
+        get: { title: "Put it on your Linux", body: "One package, one command.", all: "See how to install it" },
+        faq: {
+            title: "Common questions",
+            items: [
+                ["Does it work with an iPhone?", "Not yet. GoShare uses the Quick Share protocol, which is on Android phones."],
+                ["Does it need the internet?", "No. The laptop and the phone only have to be on the same Wi-Fi network."],
+                ["Do I need Bluetooth?", "It is optional, but without it some phones will not find your laptop."],
+                ["Is this made by Google?", "No. GoShare is a rewrite of rquickshare, an open source project, and is not connected to Google. Quick Share is a trademark of Google."],
+            ],
+        },
+        install: {
+            title: "Install GoShare",
+            lead: "Pick the package for your system, open a terminal in your downloads folder, and run the command.",
+            systems: { deb: "Ubuntu and Debian", rpm: "Fedora", arch: "Arch" },
+            button: { deb: "Download .deb", rpm: "Download .rpm", arch: "Download for Arch" },
+            then: "Then run",
+            afterTitle: "Once it is installed",
+            after: [
+                "Open GoShare from the app menu.",
+                "On the phone, open a photo, choose Share, then Quick Share. Your laptop's name should be there.",
+                "Want it ready from login? Turn on Start at Login in Preferences.",
+            ],
+            needsTitle: "What you need",
+            needs: [
+                "A 64-bit Intel or AMD computer. There is no package for ARM yet.",
+                "Ubuntu 26.04, Debian 13, Fedora 44 or later. An up-to-date Arch works too.",
+                "Ubuntu 24.04 and Linux Mint 22 will not work: their libadwaita is version 1.5 and GoShare needs 1.6.",
+            ],
+            checkTitle: "Check the download",
+            check: "GitHub Actions builds the packages straight from the public code. With the GitHub CLI you can confirm that your file came from there:",
+            removeTitle: "Remove GoShare",
+            remove: "Your settings stay in `~/.config/goshare`. Delete that folder if you no longer need them.",
+            sourceTitle: "Build it yourself",
+            build: "You need Go 1.26 or later, and no C compiler. It installs for your account only, in `~/.local`.",
+        },
+        help: {
+            title: "Phone and laptop can't find each other?",
+            lead: "It is usually one of these. Work down the list.",
+            items: [
+                {
+                    title: "Use the same network",
+                    body: [
+                        "The laptop and the phone have to be on the same Wi-Fi. A VPN on either one can hide them from each other, so turn it off first.",
+                        "Guest, café, office and campus Wi-Fi often keeps devices apart. Try your Wi-Fi at home, or a hotspot from another phone.",
+                    ],
+                },
+                {
+                    title: "Check who can see whom",
+                    body: [
+                        "Laptop missing on the phone? At the top of the GoShare window, choose Visible.",
+                        "Phone missing on the laptop? On the phone, open the Quick Share settings and let everyone share with you.",
+                    ],
+                },
+                {
+                    title: "Turn on Bluetooth",
+                    body: ["Some phones only start looking once they hear the laptop over Bluetooth. Turn it on on both."],
+                },
+                {
+                    title: "Open one port in the firewall",
+                    body: [
+                        "GoShare normally uses a different port each time, so a firewall may block it. Quit GoShare, add `\"port\": 53601` to `~/.config/goshare/config.json`, then allow that port:",
+                    ],
+                    code: FIREWALL,
+                },
+                {
+                    title: "See what is happening",
+                    body: ["Quit GoShare completely, then start it from a terminal. It prints everything it does."],
+                    code: "goshare --verbose",
+                },
+            ],
+            still: "Still nothing? Report it on GitHub with your distro, the phone model, and what the terminal printed in the last step.",
+            report: "Open a report",
+        },
+        lost: { title: "This page does not exist", body: "The address may be mistyped, or the page has moved.", home: "Go to the home page" },
+        foot: {
+            line: "Send files between Linux and Android phones.",
+            changes: "Changelog",
+            license: "GPL-3.0 license",
+            by: "Made by Azvya Erstevan",
+            report: "Report a problem",
+            mark: "Quick Share is a trademark of Google. GoShare is not connected to Google.",
+        },
+    },
+};
