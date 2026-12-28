@@ -1,22 +1,48 @@
 import { expect, test } from "bun:test";
 import { render } from "../scripts/build";
 import { COPY } from "../src/copy";
+import { GUIDES } from "../src/guides";
 import { fileOf, LANGS, ORIGIN, PACKAGES, PAGES, PATHS, VERSION } from "../src/site";
 
 const files = await render();
 const read = (path: string) => String(files.get(path));
-const pages = LANGS.flatMap((lang) => PAGES.map((key) => ({ lang, key, path: PATHS[key][lang], html: read(fileOf(PATHS[key][lang])) })));
+const pages = LANGS.flatMap((lang) => [
+    ...PAGES.map((key) => ({ lang, path: PATHS[key][lang] as string, twin: PATHS[key][lang === "id" ? "en" : "id"] as string | undefined, ...COPY[lang].pages[key] })),
+    ...GUIDES[lang].map((g) => ({ lang, path: g.path, twin: g.pair, title: g.title, description: g.description })),
+]).map((p) => ({ ...p, html: read(fileOf(p.path)) }));
 
-test("every page has one heading, its own title, a description of the right length and both languages", () => {
-    expect(new Set(pages.map((p) => /<title>(.+?)<\/title>/.exec(p.html)?.[1])).size).toBe(pages.length);
-    for (const { lang, key, path, html } of pages) {
+test("every page has one heading, its own title and description, and names its twin when it has one", () => {
+    for (const key of ["title", "description"] as const) expect(new Set(pages.map((p) => p[key])).size).toBe(pages.length);
+    for (const { lang, path, twin, title, description, html } of pages) {
         expect(html.match(/<h1/g)?.length, path).toBe(1);
-        const { title, description } = COPY[lang].pages[key];
         expect(title.length, path).toBeLessThanOrEqual(60);
-        expect(description.length, path).toBeGreaterThan(100);
+        expect(description.length, path).toBeGreaterThanOrEqual(120);
         expect(description.length, path).toBeLessThanOrEqual(160);
         expect(html).toContain(`<link rel="canonical" href="${ORIGIN}${path}">`);
-        for (const l of LANGS) expect(html).toContain(`hreflang="${l}" href="${ORIGIN}${PATHS[key][l]}"`);
+        expect(html.includes("hreflang=\"x-default\""), path).toBe(Boolean(twin));
+        if (!twin) continue;
+        expect(html).toContain(`hreflang="${lang}" href="${ORIGIN}${path}"`);
+        const back = pages.find((p) => p.path === twin);
+        expect(back?.twin, `${twin} does not point back to ${path}`).toBe(path);
+    }
+});
+
+test("each language has ten guides of its own, and every one is linked from the list and another guide", () => {
+    for (const lang of LANGS) {
+        expect(GUIDES[lang].length).toBe(10);
+        const list = read(fileOf(PATHS.guides[lang]));
+        for (const g of GUIDES[lang]) {
+            expect(list).toContain(`href="${g.path}"`);
+            expect(GUIDES[lang].some((other) => other.next.includes(g.slug)), `${g.path} is nobody's next`).toBe(true);
+            expect(g.body.split(/\s+/).length, g.path).toBeGreaterThan(300);
+        }
+    }
+});
+
+test("the bar on every page has Ko-fi, GitHub and the other language", () => {
+    for (const { lang, path, html } of pages) {
+        const bar = /<header.+?<\/header>/s.exec(html)?.[0] ?? "";
+        for (const part of ["https://ko-fi.com/azvyae", "https://github.com/azvyae/goshare", `hreflang="${lang === "id" ? "en" : "id"}"`]) expect(bar, path).toContain(part);
     }
 });
 
@@ -50,12 +76,12 @@ test("the downloads are those of the version in VERSION, under the names the rel
 test("each language has its own sitemap, and robots.txt lists both", () => {
     for (const lang of LANGS) {
         const file = `${PATHS.home[lang]}sitemap.xml`;
-        expect([...read(file).matchAll(/<loc>([^<]+)/g)].map((m) => m[1])).toEqual(PAGES.map((k) => ORIGIN + PATHS[k][lang]));
+        expect([...read(file).matchAll(/<loc>([^<]+)/g)].map((m) => m[1])).toEqual(pages.filter((p) => p.lang === lang).map((p) => ORIGIN + p.path));
         expect(read("/robots.txt")).toContain(`Sitemap: ${ORIGIN}${file}\n`);
     }
 });
 
 test("no em dashes, and nothing left untranslated", () => {
-    for (const lang of LANGS) expect(JSON.stringify(COPY[lang])).not.toMatch(/[—–]/);
+    for (const lang of LANGS) expect(JSON.stringify([COPY[lang], GUIDES[lang]])).not.toMatch(/[—–]/);
     expect(COPY.en.help.items.length).toBe(COPY.id.help.items.length);
 });
