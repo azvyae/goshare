@@ -1,0 +1,109 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Actions are pinned to commits, because tags can be moved.
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: 1.27.5
+      # internal/ui loads GTK when it starts.
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libgtk-4-1 libadwaita-1-0 shellcheck
+      - run: test -z "$(gofmt -l .)"
+      # The GTK bindings pass pointers from C, which vet cannot tell from a mistake.
+      - run: go vet -unsafeptr=false ./...
+      - run: go test ./...
+      - run: shellcheck build.sh install.sh packaging/test-install.sh
+
+  package:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      packages: ${{ steps.packages.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: 1.27.5
+          cache: false
+      - run: go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.2
+      - run: ./build.sh package
+      - id: packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: packages
+          path: |
+            dist/*.deb
+            dist/*.rpm
+            dist/*.pkg.tar.zst
+
+  install:
+    needs: package
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        base: ["debian:13", "ubuntu:26.04", "fedora:44", "fedora:45", "archlinux:latest"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.package.outputs.packages }}
+          path: dist
+          merge-multiple: true
+      - run: docker run --rm -e DEBIAN_FRONTEND=noninteractive -v "$PWD:/src:ro" -w /src ${{ matrix.base }} packaging/test-install.sh
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: [check, package, install]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.package.outputs.packages }}
+          path: dist
+          merge-multiple: true
+      - run: |
+          test -f "dist/goshare_${GITHUB_REF_NAME#v}_amd64.deb"
+          test -f "dist/goshare-${GITHUB_REF_NAME#v}-1.x86_64.rpm"
+          test -f "dist/goshare-${GITHUB_REF_NAME#v}-1-x86_64.pkg.tar.zst"
+          (cd dist && sha256sum ./*.deb ./*.rpm ./*.pkg.tar.zst > SHA256SUMS)
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            dist/*.deb
+            dist/*.rpm
+            dist/*.pkg.tar.zst
+      - run: gh release create "$GITHUB_REF_NAME" dist/*.deb dist/*.rpm dist/*.pkg.tar.zst dist/SHA256SUMS --verify-tag --title "GoShare ${GITHUB_REF_NAME#v}" --notes "What is in it is in [CHANGELOG.md](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/CHANGELOG.md)."
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

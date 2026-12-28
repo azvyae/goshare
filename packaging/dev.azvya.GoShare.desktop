@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=GoShare
+GenericName=File Sharing
+Comment=Share files with phones nearby
+Exec=goshare %F
+Icon=dev.azvya.GoShare
+Terminal=false
+Categories=GTK;Network;FileTransfer;
+Keywords=quick share;nearby share;android;phone;airdrop;send;receive;
+StartupNotify=true
+StartupWMClass=dev.azvya.GoShare

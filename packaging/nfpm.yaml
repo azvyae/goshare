@@ -1,0 +1,38 @@
+# Makes the .deb, .rpm and Arch packages; see build.sh.
+name: goshare
+arch: ${GOARCH}
+version: ${VERSION}
+section: net
+priority: optional
+umask: 0o022
+maintainer: Azvya Erstevan <azvyae@users.noreply.github.com>
+homepage: https://goshare.azvya.dev
+license: GPL-3.0-only
+description: |
+  Share files with phones nearby
+  GoShare sends and receives files, links and text between Linux and Android
+  phones, over the same protocol as Quick Share.
+contents:
+  - src: dist/${GOARCH}/goshare
+    dst: /usr/bin/goshare
+    expand: true
+  - src: dist/${GOARCH}/goshare-cli
+    dst: /usr/bin/goshare-cli
+    expand: true
+  - src: packaging/dev.azvya.GoShare.desktop
+    dst: /usr/share/applications/dev.azvya.GoShare.desktop
+  - src: packaging/icons/dev.azvya.GoShare.svg
+    dst: /usr/share/icons/hicolor/scalable/apps/dev.azvya.GoShare.svg
+  - src: packaging/icons/dev.azvya.GoShare-symbolic.svg
+    dst: /usr/share/icons/hicolor/symbolic/apps/dev.azvya.GoShare-symbolic.svg
+  - src: LICENSE
+    dst: /usr/share/doc/goshare/copyright
+overrides:
+  deb:
+    depends: [libgtk-4-1, "libadwaita-1-0 (>= 1.6)", avahi-daemon]
+    recommends: [bluez, xdg-user-dirs]
+  rpm:
+    depends: [gtk4, "libadwaita >= 1.6", avahi]
+    recommends: [bluez, xdg-user-dirs]
+  archlinux:
+    depends: [gtk4, libadwaita, avahi]
