@@ -137,13 +137,13 @@ ${SKIN}
 <p class="go"><a class="btn" href="${PATHS.install[lang]}">${escape(t.download)}</a><a class="btn line" href="${REPO}">${escape(t.source)}</a></p></div>
 <div class="window" lang="en">
 <div class="bar"><b>GoShare</b><i></i><i></i><i></i></div>
-<div class="card line">${icon.screen}<span><b>Aurelia</b><small>Phones nearby can find this computer</small></span></div>
+<div class="card line">${icon.screen}<span><b>Laptop</b><small>Phones nearby can find this computer</small></span></div>
 <p class="label">Transfers</p>
 <div class="card list">
-<div class="row ask" hidden>${icon.file}<span><b>IMG_2051.jpg</b><small>From Iris · 4.2 MB<br>PIN 9251</small><i class="track"><i></i></i></span><button type="button" class="no">Decline</button><button type="button" class="yes">Accept</button></div>
-<div class="row old">${icon.file}<span><b>Laporan Desember.pdf</b><small>Received from Iris</small></span></div>
+<div class="row ask" hidden>${icon.file}<span><b>IMG_2051.jpg</b><small>From Phone · 4.2 MB<br>PIN 9251</small><i class="track"><i></i></i></span><button type="button" class="no">Decline</button><button type="button" class="yes">Accept</button></div>
+<div class="row old">${icon.file}<span><b>Laporan Desember.pdf</b><small>Received from Phone</small></span></div>
 </div></div>
-<div class="phone"><div class="face"><small class="who">Iris</small><div class="slot"><button type="button" class="shot" aria-label="${escape(d.throw)}">${PHOTO}</button></div><p class="say">${escape(d.hint)}</p></div></div>
+<div class="phone"><div class="face"><small class="who">Phone</small><div class="slot"><button type="button" class="shot" aria-label="${escape(d.throw)}">${PHOTO}</button></div><p class="say">${escape(d.hint)}</p></div></div>
 <p class="hide" role="status"></p>
 </section>`;
 }

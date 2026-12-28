@@ -22,16 +22,16 @@ Files arrive in Downloads, in a folder called Quick Share. Text and links work t
 goshare-cli list
 ```
 
-Send files to the phone named Iris:
+Send files to your phone, by the name in that list:
 
 ```sh
-goshare-cli send -to Iris report.pdf photos/
+goshare-cli send -to Phone report.pdf photos/
 ```
 
 Send a link, which beats typing an address on a phone:
 
 ```sh
-goshare-cli send -to Iris -text "https://example.com/a-very-long-address"
+goshare-cli send -to Phone -text "https://example.com/a-very-long-address"
 ```
 
 Leave out `-to` and it sends to the only device it finds. If there are several, it stops and asks you to choose. It waits a minute for the phone to appear, and `-wait 3m` gives you more time.
@@ -39,7 +39,7 @@ Leave out `-to` and it sends to the only device it finds. If there are several, 
 The command ends with an error code when the transfer fails or is declined, so it works in scripts:
 
 ```sh
-make && goshare-cli send -to Iris build/app.apk || echo "Not sent"
+make && goshare-cli send -to Phone build/app.apk || echo "Not sent"
 ```
 
 ## With adb, no questions asked
@@ -57,7 +57,7 @@ There is nothing to accept on the phone, which makes it the better choice for au
 Once a phone is paired, this sends a file from a terminal:
 
 ```sh
-kdeconnect-cli --name "Iris" --share report.pdf
+kdeconnect-cli --name "Phone" --share report.pdf
 ```
 
 ## Which one?

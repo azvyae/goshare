@@ -45,7 +45,7 @@ func TestLivePictures(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	store.Update(func(s *config.Settings) { s.Name, s.Visibility = "Aurelia", config.Hidden })
+	store.Update(func(s *config.Settings) { s.Name, s.Visibility = "Laptop", config.Hidden })
 	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
 	a := newApp(false, store, log)
 
@@ -60,8 +60,8 @@ func TestLivePictures(t *testing.T) {
 	}
 	go func() {
 		time.Sleep(time.Second)
-		phone, tablet := nearby.Device{Name: "Iris", Type: nearby.DevicePhone}, nearby.Device{Name: "Tab <b>S9</b> & co", Type: nearby.DeviceTablet}
-		photo := nearby.Item{Kind: nearby.KindFile, Name: "PXL_20261224_081522.jpg", Size: 4_200_000, Path: "/tmp/x.jpg"}
+		phone, tablet := nearby.Device{Name: "Phone", Type: nearby.DevicePhone}, nearby.Device{Name: "Tablet <b>1</b> & co", Type: nearby.DeviceTablet}
+		photo := nearby.Item{Kind: nearby.KindFile, Name: "IMG_2051.jpg", Size: 4_200_000, Path: "/tmp/x.jpg"}
 		link := nearby.Item{Kind: nearby.KindURL, Name: "azvya.dev", Text: "https://azvya.dev/projects/goshare"}
 		visible := engine.Status{Visible: true, Bluetooth: ble.StatusOn}
 		at(func() {

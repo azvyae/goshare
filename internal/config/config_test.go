@@ -12,11 +12,11 @@ func TestStore(t *testing.T) {
 	if err != nil || st.Get().Visibility != Visible {
 		t.Fatalf("defaults: %+v, %v", st.Get(), err)
 	}
-	if err := st.Update(func(s *Settings) { s.Name, s.Visibility = " Aurelia ", Hidden }); err != nil {
+	if err := st.Update(func(s *Settings) { s.Name, s.Visibility = " Laptop ", Hidden }); err != nil {
 		t.Fatal(err)
 	}
 	again, err := OpenAt(path)
-	if err != nil || again.Get().Visibility != Hidden || again.Get().DeviceName() != "Aurelia" {
+	if err != nil || again.Get().Visibility != Hidden || again.Get().DeviceName() != "Laptop" {
 		t.Errorf("reloaded: %+v, %v", again.Get(), err)
 	}
 

@@ -19,18 +19,18 @@ func TestSize(t *testing.T) {
 func TestTransferText(t *testing.T) {
 	file := nearby.Item{Kind: nearby.KindFile, Name: "a.jpg", Size: 2_000_000}
 	link := nearby.Item{Kind: nearby.KindURL, Name: "azvya.dev", Text: "https://azvya.dev"}
-	peer := nearby.Device{Name: "Iris"}
+	peer := nearby.Device{Name: "Phone"}
 	for _, c := range []struct {
 		t          engine.Transfer
 		what, more string
 		mainAction string
 	}{
 		{engine.Transfer{Snapshot: nearby.Snapshot{State: nearby.AwaitingConsent, Peer: peer, PIN: "1234", Total: 2_000_000, Items: []nearby.Item{file}}},
-			"a.jpg", "From Iris · 2.0 MB · PIN 1234", "accept"},
+			"a.jpg", "From Phone · 2.0 MB · PIN 1234", "accept"},
 		{engine.Transfer{Direction: engine.Sending, Snapshot: nearby.Snapshot{State: nearby.Transferring, Peer: peer, Done: 1_000_000, Total: 4_000_000, Items: []nearby.Item{file, file}}},
-			"2 files", "Sending to Iris · 1.0 MB of 4.0 MB", "cancel"},
+			"2 files", "Sending to Phone · 1.0 MB of 4.0 MB", "cancel"},
 		{engine.Transfer{Snapshot: nearby.Snapshot{State: nearby.Finished, Peer: peer, Items: []nearby.Item{link}}},
-			"https://azvya.dev", "Received from Iris", "open"},
+			"https://azvya.dev", "Received from Phone", "open"},
 		{engine.Transfer{Snapshot: nearby.Snapshot{State: nearby.Failed, Err: errors.New("the disk is full"), Items: []nearby.Item{file}}},
 			"a.jpg", "The disk is full · Unnamed device", ""},
 	} {

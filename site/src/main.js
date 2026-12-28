@@ -178,17 +178,17 @@ function play(stage) {
             [0.74, "3.1"],
             [1, "4.2"],
         ]) {
-            note.textContent = `Receiving from Iris · ${words} MB of 4.2 MB`;
+            note.textContent = `Receiving from Phone · ${words} MB of 4.2 MB`;
             fill.to(part, { spring: { response: 0.6, dampingRatio: 1 } });
             await wait(430);
         }
         row.classList.replace("busy", "done");
-        note.textContent = "Received from Iris";
+        note.textContent = "Received from Phone";
         back(sent);
     });
     row.querySelector(".no").addEventListener("click", () => {
         row.classList.add("done");
-        note.textContent = "Declined, from Iris";
+        note.textContent = "Declined, from Phone";
         back(declined);
     });
 

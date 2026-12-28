@@ -62,8 +62,8 @@ export interface Copy {
 }
 
 const CLI = `goshare-cli list
-goshare-cli send -to Iris foto.jpg
-goshare-cli send -to Iris -text "https://azvya.dev"
+goshare-cli send -to Phone foto.jpg
+goshare-cli send -to Phone -text "https://azvya.dev"
 goshare-cli receive -dir ~/Downloads`;
 export const SHELL: Record<Lang, string> = { id: CLI, en: CLI.replace("foto.jpg", "photo.jpg") };
 
@@ -115,7 +115,7 @@ export const COPY: Record<Lang, Copy> = {
             hint: "Lempar fotonya ke laptop",
             throw: "Kirim foto ke laptop",
             waiting: "Cocokkan PIN 9251",
-            asks: "Iris mau kirim foto. Terima di jendela GoShare.",
+            asks: "HP mau kirim foto. Terima di jendela GoShare.",
             sending: "Mengirim…",
             sent: "Terkirim",
             declined: "Ditolak",
@@ -127,7 +127,7 @@ export const COPY: Record<Lang, Copy> = {
                 "Pilih nama laptop lu.",
                 "Cocokkan empat angka PIN di HP dan laptop, lalu klik Accept.",
             ],
-            alt: "Jendela GoShare: dua file dari Iris menunggu diterima dengan PIN 9251, tiga file sedang dikirim",
+            alt: "Jendela GoShare: dua file dari HP menunggu diterima dengan PIN 9251, tiga file sedang dikirim",
         },
         send: {
             title: "Dari laptop ke HP",
@@ -136,7 +136,7 @@ export const COPY: Record<Lang, Copy> = {
                 "Di HP, buka Quick Share dan pilih Terima. Lalu pilih HP itu di laptop.",
                 "Terima di HP. File-nya masuk ke folder unduhan.",
             ],
-            alt: "Jendela GoShare memilih tujuan untuk Laporan Desember.pdf: Iris, Galaxy Tab S9, atau HP tanpa nama",
+            alt: "Jendela GoShare memilih tujuan untuk Laporan Desember.pdf: HP, tablet, atau HP tanpa nama",
         },
         carry: {
             title: "Kecil, dan nggak ganggu",
@@ -289,7 +289,7 @@ export const COPY: Record<Lang, Copy> = {
             hint: "Throw the photo at the laptop",
             throw: "Send the photo to the laptop",
             waiting: "Compare PIN 9251",
-            asks: "Iris wants to send a photo. Accept it in the GoShare window.",
+            asks: "The phone wants to send a photo. Accept it in the GoShare window.",
             sending: "Sending…",
             sent: "Sent",
             declined: "Declined",
@@ -301,7 +301,7 @@ export const COPY: Record<Lang, Copy> = {
                 "Pick your laptop's name.",
                 "Check that both screens show the same four-digit PIN, then click Accept.",
             ],
-            alt: "The GoShare window: two files from Iris waiting to be accepted with PIN 9251, three files on their way out",
+            alt: "The GoShare window: two files from a phone waiting to be accepted with PIN 9251, three files on their way out",
         },
         send: {
             title: "From laptop to phone",
@@ -310,7 +310,7 @@ export const COPY: Record<Lang, Copy> = {
                 "On the phone, open Quick Share and choose Receive. Then pick it on the laptop.",
                 "Accept on the phone. The files land in its downloads.",
             ],
-            alt: "The GoShare window choosing where to send Laporan Desember.pdf: Iris, Galaxy Tab S9 or an unnamed phone",
+            alt: "The GoShare window choosing where to send Laporan Desember.pdf: a phone, a tablet or an unnamed phone",
         },
         carry: {
             title: "Small, and out of your way",
