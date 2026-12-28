@@ -4,6 +4,8 @@ Share files, links and text between Linux and Android phones, over the same prot
 
 GoShare is a rewrite of [rquickshare](https://github.com/Martichou/rquickshare) in Go, with a native GTK window.
 
+<img src="site/src/assets/receive.webp" width="420" alt="The GoShare window: two files from a phone waiting to be accepted with PIN 9251, three files on their way out">
+
 ## What it does
 
 - Receives files, folders, links, text and Wi-Fi passwords. A notification asks before anything is saved.
