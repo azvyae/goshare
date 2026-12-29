@@ -199,7 +199,7 @@ export const COPY: Record<Lang, Copy> = {
             removeTitle: "Menghapus GoShare",
             remove: "Setelan lu tetap ada di `~/.config/goshare`. Hapus folder itu kalau sudah nggak dibutuhkan.",
             sourceTitle: "Build sendiri",
-            build: "Butuh Go 1.26 atau yang lebih baru, tanpa compiler C. Hasilnya dipasang buat akun lu saja, di `~/.local`.",
+            build: "Butuh Go 1.26 atau yang lebih baru, tanpa compiler C. Hasilnya paket yang sama dengan yang diunduh, termasuk AirDrop. Di Fedora dan Arch, pasang file .rpm atau .pkg.tar.zst dari folder `dist`.",
         },
         help: {
             title: "HP dan laptop nggak saling ketemu?",
@@ -375,7 +375,7 @@ export const COPY: Record<Lang, Copy> = {
             removeTitle: "Remove GoShare",
             remove: "Your settings stay in `~/.config/goshare`. Delete that folder if you no longer need them.",
             sourceTitle: "Build it yourself",
-            build: "You need Go 1.26 or later, and no C compiler. It installs for your account only, in `~/.local`.",
+            build: "You need Go 1.26 or later, and no C compiler. You get the same package as the download, AirDrop included. On Fedora and Arch, install the .rpm or .pkg.tar.zst from the `dist` folder.",
         },
         help: {
             title: "Phone and laptop can't find each other?",

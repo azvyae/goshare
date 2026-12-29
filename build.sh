@@ -1,6 +1,6 @@
 #!/bin/sh
 # Builds GoShare into dist/. With "package" it also makes .deb, .rpm and Arch
-# packages, for which nfpm has to be installed (https://nfpm.goreleaser.com).
+# packages, with the radio service for AirDrop in them.
 # With "windows" it makes the installer for Windows, which works on Linux too
 # and takes makensis (https://nsis.sourceforge.io).
 #
@@ -44,7 +44,7 @@ if [ "$1" = package ]; then
 	[ "$GOARCH" = amd64 ] || { echo "There is no radio service for $GOARCH to put in the package"; exit 1; }
 	packaging/owly.sh
 	for kind in deb rpm archlinux; do
-		nfpm package --config packaging/nfpm.yaml --packager $kind --target dist/
+		GOOS='' GOARCH='' go run github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.2 package --config packaging/nfpm.yaml --packager $kind --target dist/
 	done
 fi
 ls -lh "$out"

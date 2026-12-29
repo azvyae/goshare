@@ -35,22 +35,23 @@ There is no AirDrop on Windows yet. The window says which Wi-Fi card the compute
 
 ### From source
 
-Building takes Go 1.26 or later, and no C compiler.
+Building takes Go 1.26 or later, and no C compiler. This makes the same packages as the ones to download, AirDrop included:
 
 ```sh
-./build.sh
-./install.sh             # for your user, in ~/.local
-./install.sh uninstall
+./build.sh package
+sudo apt install ./dist/goshare_*_amd64.deb   # or the .rpm or .pkg.tar.zst in there
 ```
 
-`./build.sh package` makes the packages with [nfpm](https://nfpm.goreleaser.com), and `./build.sh windows` the installer for Windows with [NSIS](https://nsis.sourceforge.io), also on Linux.
+Without root, or on ARM, `./build.sh && ./install.sh` installs GoShare for your user in `~/.local`, without AirDrop, whose radio service has to run as the system. `./install.sh uninstall` takes it away again.
+
+`./build.sh windows` makes the installer for Windows with [NSIS](https://nsis.sourceforge.io), also on Linux.
 
 ## iPhone, iPad and Mac
 
 1. Turn on AirDrop in GoShare, or add `-airdrop` to a `goshare-cli` command. If your Wi-Fi card cannot do it, GoShare says so.
 2. On the iPhone, open Control Center and set AirDrop to Everyone for 10 Minutes.
 
-AirDrop does not use your Wi-Fi network but a radio link of Apple's own, AWDL. Driving the Wi-Fi card for that takes a system service, which GoShare does not reinvent: the packages bring the one from [Owly](https://github.com/t4t5/owly), whose authors keep a [list of cards](https://github.com/t4t5/owly#supported-hardware) that work. It borrows the card only while AirDrop is on. The packages replace Owly's own, so its `owly` command goes away. When you build GoShare from source, install Owly yourself.
+AirDrop does not use your Wi-Fi network but a radio link of Apple's own, AWDL. Driving the Wi-Fi card for that takes a system service. It comes with GoShare, so there is nothing else to install: it is the one from [Owly](https://github.com/t4t5/owly), whose authors keep a [list of cards](https://github.com/t4t5/owly#supported-hardware) that work. It borrows the card only while AirDrop is on. The packages replace Owly's own, so its `owly` command goes away.
 
 Most Intel cards cannot do Wi-Fi and AirDrop at once. The AX211 with the numbers `8086:51f0` or `8086:51f1` can. On the others, GoShare says so, pauses Wi-Fi while AirDrop is on, and brings it back after ten minutes or when you turn it off. Sending to an iPhone needs Bluetooth on this computer, to wake it.
 

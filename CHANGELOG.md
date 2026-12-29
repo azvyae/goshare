@@ -4,6 +4,7 @@
 
 - GoShare for Windows 10 and 11: files, folders, links and text both ways with Android phones, a tray icon, notifications with buttons, and "Send to" in Explorer. It does not have AirDrop yet, and says which Wi-Fi card the computer has and whether that could do it.
 - On laptops with the Intel AX211 `8086:51f1`, Wi-Fi stays connected while AirDrop is on.
+- Building from source makes the same packages as the ones to download, with AirDrop's radio service in them, and takes only Go.
 - When the receiver cancels, the sender now says so. Often it said that the other device had disconnected.
 
 ## 0.2.0

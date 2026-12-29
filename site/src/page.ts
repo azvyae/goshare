@@ -205,7 +205,7 @@ function install(lang: Lang): string {
 <div><h2>${escape(t.needsTitle)}</h2><ul>${t.needs.map((s) => `<li>${rich(s)}</li>`).join("")}</ul></div>
 <div><h2>${escape(t.checkTitle)}</h2><p>${rich(t.check)}</p>${code("gh attestation verify goshare* --repo azvyae/goshare", lang)}</div>
 <div><h2>${escape(t.removeTitle)}</h2>${KINDS.map((k) => `<p class="small">${escape(t.systems[k])}</p>${code(REMOVE[k], lang)}`).join("")}<p>${rich(t.remove)}</p></div>
-<div><h2>${escape(t.sourceTitle)}</h2><p>${rich(t.build)}</p>${code(`git clone ${REPO}\ncd goshare\n./build.sh\n./install.sh`, lang)}</div>
+<div><h2>${escape(t.sourceTitle)}</h2><p>${rich(t.build)}</p>${code(`git clone ${REPO}\ncd goshare\n./build.sh package\nsudo apt install ./dist/goshare_*_amd64.deb`, lang)}</div>
 </section>`;
 }
 

@@ -22,3 +22,4 @@ mkdir -p "$share/applications"
 sed "s|^Exec=goshare|Exec=\"$bin/goshare\"|" "packaging/$id.desktop" >"$share/applications/$id.desktop"
 update-desktop-database -q "$share/applications" 2>/dev/null || true
 echo "Installed. Start GoShare from the app menu, or run: goshare"
+echo "This is without AirDrop, whose radio service runs as the system: ./build.sh package makes a package with it."
