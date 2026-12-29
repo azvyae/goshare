@@ -91,8 +91,8 @@ try {
 
     # Without a window, the notification is where to accept.
     $send = Start-Process "$dir\goshare-cli.exe" 'send', '-to', '127.0.0.1:47000', 'packaging\windows\goshare.ico' -PassThru -NoNewWindow
-    # Screen readers find it, this script does not, so it uses the mouse: the
-    # last button is always in the corner of the screen.
+    # It is not among the windows that Button can look in, so this uses the
+    # mouse: the last button is always in the corner of the screen.
     Start-Sleep 6
     Picture 'notification'
     $area = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea

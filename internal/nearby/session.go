@@ -377,12 +377,21 @@ func (s *session) tellCancelled() {
 
 func (s *session) cancel() error {
 	s.tellCancelled()
-	return s.end(Cancelled, nil)
+	err := s.end(Cancelled, nil)
+	s.letArrive()
+	return err
 }
 
-// hangUp says goodbye and lets what we sent arrive before the socket goes.
+// hangUp says goodbye and lets it arrive.
 func (s *session) hangUp() {
 	_ = s.ch.send(disconnection())
+	s.letArrive()
+}
+
+// letArrive waits for the peer to close first. Closing a socket with data in
+// it that nobody read makes the peer lose the last we said, such as that the
+// transfer is cancelled.
+func (s *session) letArrive() {
 	if tcp, ok := s.conn.(*net.TCPConn); ok {
 		_ = tcp.CloseWrite()
 	}
@@ -395,6 +404,8 @@ func (s *session) hangUp() {
 				return
 			}
 		case <-timeout.C:
+			return
+		case <-s.ctx.Done():
 			return
 		}
 	}
