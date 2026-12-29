@@ -55,7 +55,7 @@ Angka Bluetooth 5 yang besar di kotak HP nggak berlaku di sini, karena kirim fil
 3. Kirim satu file dulu, jangan sepuluh.
 4. File `.apk` dan `.zip` ditolak sebagian HP. Ganti cara buat yang ini.
 
-iPhone nggak bisa kirim file ke laptop lewat Bluetooth sama sekali. Pakai kabel atau LocalSend.
+iPhone nggak bisa kirim file ke laptop lewat Bluetooth sama sekali. Pakai kabel atau LocalSend. Di Linux ada juga AirDrop lewat [GoShare](/unduh), kalau kartu Wi-Fi-nya mendukung.
 
 ## Yang lebih cepat dan tetap tanpa kabel
 

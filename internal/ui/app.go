@@ -15,6 +15,7 @@ import (
 	"codeberg.org/puregotk/puregotk/v4/gio"
 	"codeberg.org/puregotk/puregotk/v4/glib"
 	"codeberg.org/puregotk/puregotk/v4/gtk"
+	"github.com/azvyae/goshare/internal/airdrop"
 	"github.com/azvyae/goshare/internal/ble"
 	"github.com/azvyae/goshare/internal/config"
 	"github.com/azvyae/goshare/internal/desktop"
@@ -215,6 +216,8 @@ func (a *app) addActions() {
 	add("send-to", true, a.sendTo)
 	add("choose-files", false, func(string) { a.win.chooseFiles() })
 	add("send-text", false, func(string) { a.win.askText() })
+	add("airdrop-on", false, func(string) { a.engine.SetAirDrop(true) })
+	add("airdrop-guide", false, func(string) { gtk.NewUriLauncher(guideAirDrop).Launch(a.parent(), nil, nil, 0) })
 	add("clear", false, func(string) { a.clear() })
 	add("preferences", false, func(string) { a.win.preferences() })
 	add("about", false, func(string) { a.win.about() })
@@ -246,7 +249,7 @@ func (a *app) toast(text string) {
 
 func (a *app) trayItems() []desktop.MenuItem {
 	visible := a.status.Visible
-	return []desktop.MenuItem{
+	items := []desktop.MenuItem{
 		{Label: "Open GoShare", Do: func(token string) { a.do(func() { a.show(token) }) }},
 		{Label: "Send Files…", Do: func(token string) {
 			a.do(func() {
@@ -256,9 +259,12 @@ func (a *app) trayItems() []desktop.MenuItem {
 		}},
 		{},
 		{Label: "Visible to Phones Nearby", Checked: &visible, Do: func(string) { a.do(func() { a.setVisible(!visible) }) }},
-		{},
-		{Label: "Quit", Do: func(string) { a.do(a.Quit) }},
 	}
+	if state := a.status.AirDrop.State; state >= airdrop.Off {
+		on := state == airdrop.Starting || state == airdrop.On
+		items = append(items, desktop.MenuItem{Label: "AirDrop", Checked: &on, Do: func(string) { a.do(func() { a.engine.SetAirDrop(!on) }) }})
+	}
+	return append(items, desktop.MenuItem{}, desktop.MenuItem{Label: "Quit", Do: func(string) { a.do(a.Quit) }})
 }
 
 func (a *app) setVisible(on bool) {
@@ -268,6 +274,9 @@ func (a *app) setVisible(on bool) {
 }
 
 func (a *app) statusChanged(s engine.Status) {
+	if p := s.AirDrop.Problem; p != "" && p != a.status.AirDrop.Problem && s.AirDrop.State == airdrop.Off {
+		a.toast("AirDrop: " + p)
+	}
 	a.status = s
 	if a.tray != nil {
 		a.tray.SetItems(a.trayItems())
@@ -343,7 +352,7 @@ func (a *app) notify(t engine.Transfer) {
 		if isFiles(t.Items) {
 			note.Body += " · " + size(t.Total)
 		}
-		note.Body += "\nPIN " + t.PIN
+		note.Body += pin("\n", t)
 		note.Urgent = true
 	case !t.State.Over() || looking:
 		a.notes.Close(key)
@@ -393,6 +402,9 @@ func (a *app) noteClicked(key, action, token string) {
 }
 
 func (a *app) windowFocused() {
+	if state := a.status.AirDrop.State; a.win != nil && a.win.IsActive() && state < airdrop.Off {
+		a.engine.CheckAirDrop() // the package may have been installed since
+	}
 	if a.copyLater != "" && a.win != nil && a.win.IsActive() {
 		text := a.copyLater
 		a.copyLater = ""

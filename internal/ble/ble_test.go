@@ -37,6 +37,12 @@ func TestAdvertFits(t *testing.T) {
 	if 2+2+len(senderBeacon) > 31 {
 		t.Error("beacon too long")
 	}
+	b := appleBeacon()
+	b[3], b[4], b[5] = 0xaa, 0xbb, 0xcc // the random tag
+	want := []byte{0x05, 0x12, 0x40, 0xaa, 0xbb, 0xcc, 0, 0, 0, 0, 0x03, 0, 0, 0, 0, 0, 0, 0, 0, 0}
+	if !bytes.Equal(b, want) || 3+4+len(b) > 31 {
+		t.Errorf("Apple beacon = %x", b)
+	}
 }
 
 // phone is the other end of the Weave transport.

@@ -13,6 +13,7 @@ import (
 	"codeberg.org/puregotk/puregotk/v4/gobject"
 	"codeberg.org/puregotk/puregotk/v4/gtk"
 	"codeberg.org/puregotk/puregotk/v4/pango"
+	"github.com/azvyae/goshare/internal/airdrop"
 	"github.com/azvyae/goshare/internal/ble"
 	"github.com/azvyae/goshare/internal/config"
 	"github.com/azvyae/goshare/internal/desktop"
@@ -27,12 +28,16 @@ const (
 	choiceHidden
 )
 
+// guideAirDrop explains what AirDrop needs on this side.
+const guideAirDrop = "https://goshare.azvya.dev/en/airdrop-for-linux"
+
 // notified is the raw form of a "notify::property" callback, the only one the
 // bindings take for a single property.
 type notified = func(object, property, data uintptr)
 
 type windowHandlers struct {
 	visibility notified
+	airDrop    notified
 	active     notified
 	drop       func(gtk.DropTarget, uintptr, float64, float64) bool
 	popped     func(adw.NavigationView, uintptr)
@@ -53,7 +58,9 @@ type window struct {
 	// Main page.
 	banner     *adw.Banner
 	visible    *adw.ComboRow
-	updating   bool // the visibility row is being changed by us
+	updating   bool // these rows are being changed by us
+	airDrop    *adw.SwitchRow
+	noAirDrop  *adw.ActionRow // in its place without a radio service
 	list       *gtk.ListBox
 	listHeader *gtk.Box
 	rows       map[int]*transferRow
@@ -64,6 +71,8 @@ type window struct {
 	icon       *gtk.Image
 	devices    *gtk.ListBox
 	looking    *adw.ActionRow
+	offer      *gtk.ListBox // to look for Apple devices as well
+	offerRow   *adw.ActionRow
 
 	// Open dialogs.
 	files  *gtk.FileDialog
@@ -85,6 +94,11 @@ func newWindow(a *app) *window {
 
 	h := &a.h.window
 	h.visibility = func(_, _, _ uintptr) { w.visibilityChosen() }
+	h.airDrop = func(_, _, _ uintptr) {
+		if !w.updating {
+			a.engine.SetAirDrop(w.airDrop.GetActive())
+		}
+	}
 	h.active = func(_, _, _ uintptr) { a.windowFocused() }
 	h.drop = func(_ gtk.DropTarget, value uintptr, _, _ float64) bool {
 		paths := droppedPaths(value)
@@ -172,6 +186,22 @@ func (w *window) mainPage() *adw.NavigationPage {
 	gobject.SignalConnect(w.visible.GoPointer(), "notify::selected", glib.NewCallback(&w.app.h.window.visibility))
 	self := boxedList()
 	self.Append(&w.visible.Widget)
+
+	w.airDrop = adw.NewSwitchRow()
+	w.airDrop.SetTitle("AirDrop")
+	w.airDrop.SetUseMarkup(false) // the subtitle can be Owly's
+	w.airDrop.SetSubtitleLines(4)
+	w.airDrop.AddPrefix(&gtk.NewImageFromIconName("network-wireless-symbolic").Widget)
+	gobject.SignalConnect(w.airDrop.GoPointer(), "notify::active", glib.NewCallback(&w.app.h.window.airDrop))
+	self.Append(&w.airDrop.Widget)
+	w.noAirDrop = adw.NewActionRow()
+	w.noAirDrop.SetTitle("AirDrop")
+	w.noAirDrop.SetSubtitleLines(2)
+	w.noAirDrop.AddPrefix(&gtk.NewImageFromIconName("network-wireless-symbolic").Widget)
+	w.noAirDrop.AddSuffix(&gtk.NewImageFromIconName("adw-external-link-symbolic").Widget)
+	w.noAirDrop.SetActivatable(true)
+	w.noAirDrop.SetActionName("app.airdrop-guide")
+	self.Append(&w.noAirDrop.Widget)
 	box.Append(&self.Widget)
 
 	// The whole window takes dropped files; this says so.
@@ -246,12 +276,20 @@ func (w *window) sendPage() *adw.NavigationPage {
 	near.Append(&heading("Send to").Widget)
 	w.devices = boxedList()
 	near.Append(&w.devices.Widget)
+	w.offer = boxedList()
+	w.offerRow = adw.NewActionRow()
+	w.offerRow.SetTitle("Look for iPhone, iPad and Mac Too")
+	w.offerRow.SetSubtitleLines(2)
+	w.offerRow.AddPrefix(&gtk.NewImageFromIconName("network-wireless-symbolic").Widget)
+	w.offerRow.SetActivatable(true)
+	w.offerRow.SetActionName("app.airdrop-on")
+	w.offer.Append(&w.offerRow.Widget)
+	near.Append(&w.offer.Widget)
 	box.Append(&near.Widget)
 
 	w.looking = adw.NewActionRow()
 	w.looking.SetTitle("Looking for devices…")
-	w.looking.SetSubtitle("On the phone, open Quick Share settings and choose who can share with you: everyone")
-	w.looking.SetSubtitleLines(3)
+	w.looking.SetSubtitleLines(4)
 	spinner := adw.NewSpinner()
 	w.looking.AddPrefix(&spinner.Widget)
 
@@ -290,14 +328,30 @@ func (w *window) showStatus() {
 	case s.Visible:
 		choice = choiceAWhile
 	}
+	air := s.AirDrop
 	w.updating = true
 	w.visible.SetSelected(choice)
+	w.airDrop.SetActive(air.State == airdrop.Starting || air.State == airdrop.On)
 	w.updating = false
+	w.airDrop.SetSubtitle(airDrop(air))
+	w.airDrop.SetSensitive(air.State >= airdrop.Off && air.State != airdrop.Stopping)
+	w.airDrop.SetVisible(air.State >= airdrop.Unsupported)
+	w.noAirDrop.SetSubtitle(airDrop(air))
+	w.noAirDrop.SetVisible(air.State == airdrop.Missing)
+	w.offer.SetVisible(air.State == airdrop.Off || air.State == airdrop.Starting)
+	w.offerRow.SetSensitive(air.State == airdrop.Off)
+	w.offerRow.SetSubtitle(offerAirDrop(air))
+	w.looking.SetSubtitle(howToAppear(air))
 	problem := w.app.problem()
 	if problem != "" {
 		w.banner.SetTitle(problem)
 	}
 	w.banner.SetRevealed(problem != "")
+	if air.State == airdrop.On {
+		w.sendBanner.SetTitle("Bluetooth is off, so an iPhone will not show up")
+	} else {
+		w.sendBanner.SetTitle("Bluetooth is off, so some phones may not show up")
+	}
 	w.sendBanner.SetRevealed(s.Bluetooth == ble.StatusOff)
 }
 
@@ -456,6 +510,9 @@ func (w *window) showPeers() {
 		if p.Device.Name == "" {
 			row.SetSubtitle(p.Addr) // something to tell unnamed ones apart
 		}
+		if p.AirDrop {
+			row.SetSubtitle("AirDrop")
+		}
 		icon := gtk.NewImageFromIconName(deviceIcon(p.Device.Type))
 		row.AddPrefix(&icon.Widget)
 		next := gtk.NewImageFromIconName("go-next-symbolic")
@@ -593,7 +650,7 @@ func (w *window) about() {
 	d.SetApplicationIcon(desktop.AppID)
 	d.SetDeveloperName("Azvya Erstevan")
 	d.SetVersion(Version)
-	d.SetComments("Share files with phones nearby, over Quick Share.")
+	d.SetComments("Share files with phones nearby, over Quick Share and AirDrop.")
 	d.SetWebsite("https://goshare.azvya.dev")
 	d.SetLicenseType(gtk.LicenseGpl30OnlyValue)
 	d.AddAcknowledgementSection("Built on the work of", []string{
@@ -602,6 +659,7 @@ func (w *window) about() {
 		"rquickshare fork by martinalderson https://github.com/martinalderson/rquickshare",
 		"NearDrop https://github.com/grishka/NearDrop",
 		"Nearby Connections https://github.com/google/nearby",
+		"Owly https://github.com/t4t5/owly",
 	})
 	d.Present(&w.Widget)
 }

@@ -337,8 +337,8 @@ func TestSafeFileName(t *testing.T) {
 		"a\x00b\nc.txt":                   "abc.txt",
 		strings.Repeat("é", 200) + ".pdf": strings.Repeat("é", 118) + ".pdf",
 	} {
-		if got := safeFileName(in); got != want {
-			t.Errorf("safeFileName(%q) = %q, want %q", in, got, want)
+		if got := SafeFileName(in); got != want {
+			t.Errorf("SafeFileName(%q) = %q, want %q", in, got, want)
 		}
 	}
 	for in, want := range map[string]string{

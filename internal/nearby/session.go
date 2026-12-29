@@ -408,8 +408,8 @@ func isHangUp(err error) bool {
 		errors.Is(err, syscall.ECONNRESET) || errors.Is(err, syscall.EPIPE)
 }
 
-// friendly turns a transport error into something worth showing.
-func friendly(err error) error {
+// Friendly turns a transport error into something worth showing.
+func Friendly(err error) error {
 	var netErr net.Error
 	switch {
 	case isHangUp(err), errors.Is(err, io.ErrUnexpectedEOF), errors.Is(err, net.ErrClosed), errors.Is(err, io.ErrClosedPipe):

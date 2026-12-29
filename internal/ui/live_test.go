@@ -11,6 +11,7 @@ import (
 	"codeberg.org/puregotk/puregotk/v4/adw"
 	"codeberg.org/puregotk/puregotk/v4/gdk"
 	"codeberg.org/puregotk/puregotk/v4/gtk"
+	"github.com/azvyae/goshare/internal/airdrop"
 	"github.com/azvyae/goshare/internal/ble"
 	"github.com/azvyae/goshare/internal/config"
 	"github.com/azvyae/goshare/internal/discovery"
@@ -63,7 +64,9 @@ func TestLivePictures(t *testing.T) {
 		phone, tablet := nearby.Device{Name: "Phone", Type: nearby.DevicePhone}, nearby.Device{Name: "Tablet <b>1</b> & co", Type: nearby.DeviceTablet}
 		photo := nearby.Item{Kind: nearby.KindFile, Name: "IMG_2051.jpg", Size: 4_200_000, Path: "/tmp/x.jpg"}
 		link := nearby.Item{Kind: nearby.KindURL, Name: "azvya.dev", Text: "https://azvya.dev/projects/goshare"}
-		visible := engine.Status{Visible: true, Bluetooth: ble.StatusOn}
+		visible := engine.Status{Visible: true, Bluetooth: ble.StatusOn, AirDrop: airdrop.Status{State: airdrop.Off, PausesWiFi: true}}
+		withAirDrop := visible
+		withAirDrop.AirDrop = airdrop.Status{State: airdrop.On, PausesWiFi: true, Until: time.Date(2026, 12, 29, 14, 5, 0, 0, time.Local)}
 		at(func() {
 			adw.StyleManagerGetDefault().SetColorScheme(adw.ColorSchemeForceLightValue)
 			a.statusChanged(visible)
@@ -80,15 +83,26 @@ func TestLivePictures(t *testing.T) {
 		at(func() {
 			a.payload = nearby.Payload{Files: []nearby.OutFile{{Path: "/tmp/Laporan Desember.pdf", Size: 1_830_000}}}
 			a.win.showSendPage()
-			a.statusChanged(engine.Status{Visible: true, Bluetooth: ble.StatusOff})
+			off := visible
+			off.Bluetooth = ble.StatusOff
+			a.statusChanged(off)
 		})
 		picture("3-looking")
 		at(func() {
-			a.statusChanged(visible)
-			a.peersChanged([]discovery.Peer{{Device: phone, Addr: "192.168.1.7:53601"}, {Device: tablet, Addr: "192.168.1.8:1"}, {Device: nearby.Device{Type: nearby.DevicePhone}, Addr: "192.168.1.9:1"}})
+			a.statusChanged(withAirDrop)
+		})
+		picture("3b-looking-airdrop")
+		at(func() {
+			a.peersChanged([]discovery.Peer{{Device: nearby.Device{Name: "iPhone", Type: nearby.DevicePhone}, Addr: "[fe80::1%7]:8770", AirDrop: true}, {Device: phone, Addr: "192.168.1.7:53601"}, {Device: tablet, Addr: "192.168.1.8:1"}, {Device: nearby.Device{Type: nearby.DevicePhone}, Addr: "192.168.1.9:1"}})
 		})
 		picture("4-devices")
-		at(func() { a.win.nav.Pop(); a.win.preferences() })
+		at(func() { a.win.nav.Pop() })
+		picture("4b-airdrop-on")
+		at(func() {
+			a.statusChanged(engine.Status{Visible: true, Bluetooth: ble.StatusOn, AirDrop: airdrop.Status{State: airdrop.Missing}})
+		})
+		picture("4c-no-owly")
+		at(func() { a.statusChanged(visible); a.win.preferences() })
 		picture("5-preferences")
 		at(func() {
 			adw.StyleManagerGetDefault().SetColorScheme(adw.ColorSchemeForceDarkValue)

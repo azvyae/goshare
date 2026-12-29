@@ -29,6 +29,7 @@ const (
 	root         = dbus.ObjectPath("/dev/azvya/GoShare")
 	pathReceiver = root + "/receiver"
 	pathSender   = root + "/sender"
+	pathApple    = root + "/apple"
 	pathApp      = root + "/gatt"
 	pathService  = pathApp + "/service0"
 	pathAdvert   = pathService + "/char0"
@@ -75,6 +76,7 @@ type Radio struct {
 	mu       sync.Mutex
 	receiver *Receiver
 	sending  bool
+	apple    bool
 	full     []byte // advertisement being served
 
 	wake  chan struct{}
@@ -100,6 +102,18 @@ func (r *Radio) SetSending(on bool) {
 	r.sending = on
 	r.mu.Unlock()
 	r.poke()
+}
+
+// SetApple turns the beacon on that wakes AirDrop on iPhones, iPads and Macs.
+// Without it they do not answer.
+func (r *Radio) SetApple(on bool) {
+	r.mu.Lock()
+	changed := r.apple != on
+	r.apple = on
+	r.mu.Unlock()
+	if changed {
+		r.poke()
+	}
 }
 
 func (r *Radio) poke() {
@@ -178,7 +192,7 @@ func (r *Radio) Run(ctx context.Context) error {
 			apply(false)
 		case <-scanTimer.C:
 			r.mu.Lock()
-			wanted := r.receiver != nil && !r.sending
+			wanted := r.receiver != nil && !r.sending && !r.apple
 			r.mu.Unlock()
 			switch {
 			case scanning:
@@ -321,6 +335,7 @@ type onAir struct {
 	gatt     bool
 	receiver *Receiver
 	sending  bool
+	apple    bool
 }
 
 // forget is for when BlueZ has lost our registrations, or may have. Asking to
@@ -344,6 +359,10 @@ func (o *onAir) clear() {
 		a.Call(ifAdverts+".UnregisterAdvertisement", 0, pathSender)
 		o.sending = false
 	}
+	if o.apple {
+		a.Call(ifAdverts+".UnregisterAdvertisement", 0, pathApple)
+		o.apple = false
+	}
 	if o.gatt {
 		a.Call(ifGatt+".UnregisterApplication", 0, pathApp)
 		o.gatt = false
@@ -358,7 +377,7 @@ func (o *onAir) apply(ctx context.Context, adapter dbus.ObjectPath) error {
 	}
 	r := o.radio
 	r.mu.Lock()
-	want, sending := r.receiver, r.sending
+	want, sending, apple := r.receiver, r.sending, r.apple
 	r.mu.Unlock()
 	a := r.conn.Object(bluez, adapter)
 	none := map[string]dbus.Variant{}
@@ -413,6 +432,27 @@ func (o *onAir) apply(ctx context.Context, adapter dbus.ObjectPath) error {
 			errs = append(errs, err)
 		} else {
 			o.sending = true
+		}
+	}
+	if o.apple && !apple {
+		a.CallWithContext(ctx, ifAdverts+".UnregisterAdvertisement", 0, pathApple)
+		o.apple = false
+	}
+	if apple && !o.apple {
+		err := r.exportAdvert(pathApple, map[string]*prop.Prop{
+			"Type":             {Value: "peripheral"},
+			"ManufacturerData": {Value: map[uint16]dbus.Variant{appleCompany: dbus.MakeVariant(appleBeacon())}},
+			"MinInterval":      {Value: uint32(100)}, // milliseconds, as Apple devices do
+			"MaxInterval":      {Value: uint32(100)},
+		})
+		if err == nil {
+			err = a.CallWithContext(ctx, ifAdverts+".RegisterAdvertisement", 0, pathApple, none).Err
+		}
+		if err != nil {
+			errs = append(errs, err)
+		} else {
+			o.apple = true
+			r.Log.Info("waking Apple devices over Bluetooth", "adapter", adapter)
 		}
 	}
 	return errors.Join(errs...)

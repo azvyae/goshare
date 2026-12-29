@@ -113,7 +113,7 @@ func (s *Inbound) Run(ctx context.Context) error {
 		// The sender changed their mind before we answered.
 		s.end(Cancelled, nil)
 	case s.snap.State != Connecting && !s.snap.State.Over():
-		s.end(Failed, friendly(err))
+		s.end(Failed, Friendly(err))
 	}
 	return err
 }
@@ -125,7 +125,7 @@ func (s *Inbound) handshake() error {
 		return err
 	}
 	if peer.Name == "" {
-		peer.Name = cleanName(s.req.GetEndpointName())
+		peer.Name = CleanName(s.req.GetEndpointName())
 	}
 	s.snap.Peer = peer
 
@@ -433,16 +433,16 @@ func (s *Inbound) introduce(in *sharing.IntroductionFrame) error {
 		case sharing.TextMetadata_PHONE_NUMBER:
 			kind = KindPhone
 		}
-		addText(t.GetPayloadId(), Item{Kind: kind, Name: cleanName(t.GetTextTitle()), Size: max(t.GetSize(), 0)})
+		addText(t.GetPayloadId(), Item{Kind: kind, Name: CleanName(t.GetTextTitle()), Size: max(t.GetSize(), 0)})
 	}
 	for _, w := range in.GetWifiCredentialsMetadata() {
-		addText(w.GetPayloadId(), Item{Kind: KindWifi, Name: cleanName(w.GetSsid())})
+		addText(w.GetPayloadId(), Item{Kind: KindWifi, Name: CleanName(w.GetSsid())})
 	}
 
 	if len(s.snap.Items) == 0 {
 		return s.refuse(sharing.ConnectionResponseFrame_UNSUPPORTED_ATTACHMENT_TYPE, Failed, ErrUnsupported)
 	}
-	if free := freeSpace(root); free >= 0 && len(s.files) > 0 && s.snap.Total > free {
+	if free := FreeSpace(root); free >= 0 && len(s.files) > 0 && s.snap.Total > free {
 		return s.refuse(sharing.ConnectionResponseFrame_NOT_ENOUGH_SPACE, Failed, ErrNoSpace)
 	}
 	s.snap.State = AwaitingConsent

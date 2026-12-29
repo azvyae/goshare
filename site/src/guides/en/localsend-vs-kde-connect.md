@@ -11,7 +11,7 @@ next: airdrop-for-linux transfer-files-android-to-linux is-quick-share-safe
 | | KDE Connect | LocalSend | Quick Share on Linux |
 | --- | --- | --- | --- |
 | App on the phone | Yes | Yes | No, it is built in |
-| iPhone | Yes, limited | Yes | No |
+| iPhone | Yes, limited | Yes | Over AirDrop, on some Wi-Fi cards |
 | Windows, macOS | Yes | Yes | Windows has Google's own app |
 | Pair first | Yes, once | No | No |
 | Beyond files | Notifications, clipboard, media keys, remote input | Text | Links, text, Wi-Fi passwords |

@@ -203,6 +203,8 @@ type Peer struct {
 	ID     nearby.EndpointID
 	Device nearby.Device
 	Addr   string // host:port
+	// AirDrop is for Apple devices, which speak that instead of Quick Share.
+	AirDrop bool
 }
 
 // Browse reports the devices on the network whenever they change, until ctx
