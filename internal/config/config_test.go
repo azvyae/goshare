@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -31,7 +32,8 @@ func TestDownloadDir(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, ".config"))
-	if dir := (Settings{}).DownloadDir(); dir != filepath.Join(home, "Downloads") {
+	// Windows does not go by the environment.
+	if dir := (Settings{}).DownloadDir(); dir != filepath.Join(home, "Downloads") && runtime.GOOS != "windows" {
 		t.Errorf("dir = %s", dir)
 	}
 	if dir := (Settings{Dir: "/srv/in"}).DownloadDir(); dir != "/srv/in" {

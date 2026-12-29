@@ -366,7 +366,7 @@ func TestSafeFileName(t *testing.T) {
 	for in, want := range map[string]string{
 		"album/2026": "album/2026", "../../x": "x", "/abs": "abs", "a/../b": "a/b", "": "", "..": "",
 	} {
-		if got := safeSubdir(in); got != want {
+		if got := safeSubdir(in); got != filepath.FromSlash(want) {
 			t.Errorf("safeSubdir(%q) = %q, want %q", in, got, want)
 		}
 	}
