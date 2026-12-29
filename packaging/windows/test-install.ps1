@@ -31,12 +31,12 @@ function WaitFor($what, $seconds, [scriptblock]$ready) {
     throw "failed: $what, after $seconds seconds"
 }
 
-# Button finds a button in a window by its label, like a screen reader.
-function Button($label, $in = 'GoShare') {
+# Button finds a button in the GoShare window by its label, like a screen reader.
+function Button($label) {
     $any = [System.Windows.Automation.TreeScope]
     $name = [System.Windows.Automation.AutomationElement]::NameProperty
     $window = [System.Windows.Automation.AutomationElement]::RootElement.FindFirst($any::Children,
-        (New-Object System.Windows.Automation.PropertyCondition $name, $in))
+        (New-Object System.Windows.Automation.PropertyCondition $name, 'GoShare'))
     if (-not $window) { return $null }
     $window.FindFirst($any::Descendants, (New-Object System.Windows.Automation.PropertyCondition $name, $label))
 }
@@ -91,11 +91,17 @@ try {
 
     # Without a window, the notification is where to accept.
     $send = Start-Process "$dir\goshare-cli.exe" 'send', '-to', '127.0.0.1:47000', 'packaging\windows\goshare.ico' -PassThru -NoNewWindow
-    $accept = WaitFor 'a notification asks' 30 { Button 'Accept' 'New notification' }
-    Start-Sleep 1
+    # Screen readers find it, this script does not, so it uses the mouse: the
+    # last button is always in the corner of the screen.
+    Start-Sleep 6
     Picture 'notification'
-    Press $accept
-    WaitFor 'the file arrives' 30 { Test-Path "$downloads\goshare.ico" } | Out-Null
+    $area = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+    [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ($area.Right - 113), ($area.Bottom - 45)
+    Start-Sleep -Milliseconds 300
+    $mouse = Add-Type -Name Mouse -PassThru -MemberDefinition '[DllImport("user32.dll")] public static extern void mouse_event(uint what, uint x, uint y, uint data, UIntPtr extra);'
+    $mouse::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
+    $mouse::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+    WaitFor 'accepting in the notification works' 30 { Test-Path "$downloads\goshare.ico" } | Out-Null
     $send.WaitForExit(20000) | Out-Null
     Start-Process "$dir\goshare.exe"
     WaitFor 'the window opens again' 30 { Button 'Choose Files' } | Out-Null
