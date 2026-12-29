@@ -43,8 +43,9 @@ go build -trimpath -ldflags "-s -w $version" -o "$out/" ./cmd/...
 if [ "$1" = package ]; then
 	[ "$GOARCH" = amd64 ] || { echo "There is no radio service for $GOARCH to put in the package"; exit 1; }
 	packaging/owly.sh
+	GOOS='' GOARCH='' GOBIN="$PWD/dist/tools" go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.2
 	for kind in deb rpm archlinux; do
-		GOOS='' GOARCH='' go run github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.2 package --config packaging/nfpm.yaml --packager $kind --target dist/
+		dist/tools/nfpm package --config packaging/nfpm.yaml --packager $kind --target dist/
 	done
 fi
 ls -lh "$out"
