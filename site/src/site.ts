@@ -31,6 +31,8 @@ export const PACKAGES = {
     arch: `${release}/goshare-${VERSION}-1-x86_64.pkg.tar.zst`,
 };
 export type Kind = keyof typeof PACKAGES;
+/** What the files end in, as people know them. */
+export const FILES: Record<Kind, string> = { deb: ".deb", rpm: ".rpm", arch: ".pkg.tar.zst" };
 export const COMMANDS: Record<Kind, string> = {
     deb: `sudo apt install ./goshare_${VERSION}_amd64.deb`,
     rpm: `sudo dnf install ./goshare-${VERSION}-1.x86_64.rpm`,

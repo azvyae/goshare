@@ -19,6 +19,8 @@ export interface Copy {
     h1: [string, string];
     lead: string;
     download: string;
+    /** The button that knows the visitor's system; its name follows `for`. */
+    pick: { for: string; others: string; started: string };
     source: string;
     facts: string;
     demo: {
@@ -43,7 +45,6 @@ export interface Copy {
         title: string;
         lead: string;
         systems: Record<Kind, string>;
-        button: Record<Kind, string>;
         then: string;
         afterTitle: string;
         after: string[];
@@ -108,6 +109,7 @@ export const COPY: Record<Lang, Copy> = {
         h1: ["Quick Share", "di Linux"],
         lead: "Kirim foto, file, link, dan teks antara laptop Linux dan HP Android. Di HP nggak perlu install apa-apa, karena Quick Share-nya udah ada di sana. iPhone juga bisa, lewat AirDrop.",
         download: "Unduh GoShare",
+        pick: { for: "Unduh untuk", others: "Pilih sistem lain", started: "Unduhan dimulai. Kalau nggak muncul, klik tombolnya lagi." },
         source: "Lihat kodenya",
         facts: "Gratis dan open source. Untuk Ubuntu, Debian, Fedora, dan Arch.",
         demo: {
@@ -178,10 +180,9 @@ export const COPY: Record<Lang, Copy> = {
         },
         install: {
             title: "Unduh GoShare",
-            lead: "Pilih paket buat sistem lu, buka terminal di folder unduhan, lalu jalankan perintahnya.",
+            lead: "Unduh paketnya, buka terminal di folder unduhan, lalu jalankan satu perintah.",
             systems: { deb: "Ubuntu dan Debian", rpm: "Fedora", arch: "Arch" },
-            button: { deb: "Unduh .deb", rpm: "Unduh .rpm", arch: "Unduh paket Arch" },
-            then: "Lalu jalankan",
+            then: "Lalu jalankan ini",
             afterTitle: "Setelah terpasang",
             after: [
                 "Buka GoShare dari menu aplikasi.",
@@ -289,6 +290,7 @@ export const COPY: Record<Lang, Copy> = {
         h1: ["Quick Share", "for Linux"],
         lead: "Send photos, files, links and text between your Linux laptop and an Android phone. There is nothing to install on the phone, because Quick Share is already there. iPhones work too, over AirDrop.",
         download: "Get GoShare",
+        pick: { for: "Download for", others: "Choose another system", started: "The download has started. If it hasn't, press the button again." },
         source: "See the code",
         facts: "Free and open source. For Ubuntu, Debian, Fedora and Arch.",
         demo: {
@@ -354,10 +356,9 @@ export const COPY: Record<Lang, Copy> = {
         },
         install: {
             title: "Install GoShare",
-            lead: "Pick the package for your system, open a terminal in your downloads folder, and run the command.",
+            lead: "Download the package, open a terminal in your downloads folder, and run one command.",
             systems: { deb: "Ubuntu and Debian", rpm: "Fedora", arch: "Arch" },
-            button: { deb: "Download .deb", rpm: "Download .rpm", arch: "Download for Arch" },
-            then: "Then run",
+            then: "Then run this",
             afterTitle: "Once it is installed",
             after: [
                 "Open GoShare from the app menu.",

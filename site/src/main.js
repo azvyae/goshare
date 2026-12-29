@@ -25,6 +25,84 @@ const menu = document.querySelector(".small-menu");
 document.addEventListener("click", (event) => menu.contains(event.target) || (menu.open = false));
 document.addEventListener("keydown", (event) => event.key === "Escape" && (menu.open = false));
 
+// The download buttons. Browsers say which Linux this is less and less; Debian's package fits most, and the button
+// says what it is for.
+const { userAgent } = navigator;
+const kindHere = [["deb", /Ubuntu|Debian|Mint/i], ["rpm", /Fedora/i], ["arch", /\bArch\b|Manjaro/i]].find(([, name]) => name.test(userAgent))?.[0] ?? "deb";
+const picks = [...document.querySelectorAll(".pick")].map(downloads);
+const packs = document.querySelector(".packs");
+if (packs) {
+    const status = packs.querySelector("[role=status]");
+    const turn = (kind) => {
+        for (const run of packs.querySelectorAll(".run")) run.classList.toggle("on", run.dataset.run === kind);
+        for (const pick of picks) pick.choose(kind);
+    };
+    const follow = () => {
+        const kind = location.hash.slice(1);
+        if (picks[0].link(kind)) turn(kind);
+    };
+    turn(kindHere);
+    follow();
+    addEventListener("hashchange", follow);
+    packs.addEventListener("click", (event) => {
+        const kind = event.target.closest("[data-kind]")?.dataset.kind;
+        if (kind) turn(kind);
+        if (event.target.closest(".pick a")) status.textContent = status.dataset.text;
+    });
+    // Someone pressed the button on another page. Opening or reloading this page downloads nothing.
+    const wanted = sessionStorage.getItem("download");
+    sessionStorage.removeItem("download");
+    if (wanted && picks[0].link(wanted)) {
+        turn(wanted);
+        status.textContent = status.dataset.text;
+        location.href = picks[0].link(wanted).href;
+    }
+}
+
+/** The menu grows out of the arrow it belongs to, and can be turned around on its way. */
+function downloads(pick) {
+    const [main, arrow, menu] = [".btn", ".else", "ul"].map((s) => pick.querySelector(s));
+    const link = (kind) => [...menu.querySelectorAll("a")].find((a) => a.dataset.kind === kind);
+    const choose = (kind) => {
+        const a = link(kind);
+        main.href = a.href;
+        main.dataset.kind = kind;
+        main.querySelector("span").textContent = `${pick.dataset.for} ${a.dataset.name}`;
+        for (const other of menu.querySelectorAll("a")) other.toggleAttribute("aria-current", other === a);
+    };
+    const draw = (x) => {
+        menu.style.transform = `scale(${0.2 + 0.8 * x})`;
+        menu.style.opacity = clamp(x * 1.6, 0, 1);
+    };
+    const size = createSpringValue(0, draw, { ticker, epsilon: 0.001 });
+    const turn = (open) => {
+        arrow.setAttribute("aria-expanded", open);
+        if (open) pick.classList.add("open");
+        const rest = () => open || pick.classList.remove("open");
+        if (!calm) return size.to(open ? 1 : 0, { spring: open ? ios.menuIn : ios.menuOut, onRest: rest });
+        size.set(open ? 1 : 0);
+        rest();
+    };
+    const isOpen = () => arrow.getAttribute("aria-expanded") === "true";
+    arrow.addEventListener("click", () => turn(!isOpen()));
+    menu.addEventListener("click", () => turn(false));
+    document.addEventListener("click", (event) => isOpen() && !pick.contains(event.target) && turn(false));
+    pick.addEventListener("focusout", (event) => isOpen() && event.relatedTarget && !pick.contains(event.relatedTarget) && turn(false));
+    pick.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape" || !isOpen()) return;
+        turn(false);
+        arrow.focus();
+    });
+    if (!("here" in pick.dataset)) {
+        if (!/Android|iPhone|iPad|Mobile/.test(userAgent)) choose(kindHere); // a phone only gets to read about it
+        pick.addEventListener("click", (event) => {
+            const kind = event.target.closest("a")?.dataset.kind;
+            if (kind && !event.ctrlKey && !event.metaKey && !event.shiftKey) sessionStorage.setItem("download", kind);
+        });
+    }
+    return { link, choose };
+}
+
 // The heading being read, in the list of contents.
 const entries = [...document.querySelectorAll(".contents a")].map((link) => [link, document.getElementById(link.hash.slice(1))]);
 if (entries.length) {
