@@ -149,9 +149,19 @@ func closeController(c *edge.ICoreWebView2Controller) {
 
 // show brings the window to the front, once there is something to see.
 func (w *window) show() {
-	if w.loaded {
-		w.shown = true
-		w.Show()
+	if !w.loaded {
+		return
+	}
+	first := !w.shown
+	w.shown = true
+	w.Show()
+	if first {
+		// WebView2 stays blank when it was made in a window that was not shown
+		// yet, until it has been hidden and shown itself:
+		// https://github.com/MicrosoftEdge/WebView2Feedback/issues/1077
+		if err := errors.Join(w.browser.Hide(), w.browser.Show()); err != nil {
+			w.app.log.Warn("the page may not be visible", "err", err)
+		}
 	}
 }
 

@@ -43,6 +43,7 @@ var (
 	loadImage           = user32.NewProc("LoadImageW")
 	loadCursor          = user32.NewProc("LoadCursorW")
 	getSystemMetrics    = user32.NewProc("GetSystemMetrics")
+	systemParameters    = user32.NewProc("SystemParametersInfoW")
 	createPopupMenu     = user32.NewProc("CreatePopupMenu")
 	appendMenu          = user32.NewProc("AppendMenuW")
 	destroyMenu         = user32.NewProc("DestroyMenu")
@@ -223,8 +224,16 @@ func New(o Options) (*Window, error) {
 	}
 	w.Handle = h
 	if o.Width > 0 {
-		const noMove, noOrder, noActivate = 0x2, 0x4, 0x10
-		setWindowPos.Call(h, 0, 0, 0, w.Pixels(o.Width), w.Pixels(o.Height), noMove|noOrder|noActivate)
+		// In the middle of the screen, and no larger than what the taskbar
+		// leaves of it.
+		const getWorkArea, noOrder, noActivate = 0x30, 0x4, 0x10
+		width, height := int32(w.Pixels(o.Width)), int32(w.Pixels(o.Height))
+		var area [4]int32 // left, top, right, bottom
+		if ok, _, _ := systemParameters.Call(getWorkArea, 0, uintptr(unsafe.Pointer(&area)), 0); ok != 0 {
+			width, height = min(width, area[2]-area[0]), min(height, area[3]-area[1])
+		}
+		x, y := area[0]+(area[2]-area[0]-width)/2, area[1]+(area[3]-area[1]-height)/2
+		setWindowPos.Call(h, 0, uintptr(max(x, 0)), uintptr(max(y, 0)), uintptr(width), uintptr(height), noOrder|noActivate)
 	}
 	return w, nil
 }
