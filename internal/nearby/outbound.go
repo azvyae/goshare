@@ -446,7 +446,7 @@ func (s *Outbound) sendIntroduction() error {
 			Type:      fileType(mimeType).Enum(),
 		}
 		if f.Parent != "" {
-			m.ParentFolder = proto.String(f.Parent)
+			m.ParentFolder = proto.String(filepath.ToSlash(f.Parent))
 		}
 		in.FileMetadata = append(in.FileMetadata, m)
 	}
@@ -497,7 +497,7 @@ func (s *Outbound) sendFile(id int64, f OutFile, buf []byte) error {
 		FileName:    proto.String(name),
 	}
 	if f.Parent != "" {
-		header.ParentFolder = proto.String(f.Parent)
+		header.ParentFolder = proto.String(filepath.ToSlash(f.Parent))
 	}
 	var offset int64
 	for offset < f.Size {

@@ -20,14 +20,6 @@ const (
 	menuPath    = dbus.ObjectPath("/MenuBar")
 )
 
-// MenuItem is an entry of the tray menu. One without a label is a separator.
-// The token lets a window come to the front.
-type MenuItem struct {
-	Label   string
-	Checked *bool // set for an entry with a check mark
-	Do      func(token string)
-}
-
 // Tray is the icon in the panel. Desktops without a tray simply do not show
 // it; the app works the same.
 type Tray struct {

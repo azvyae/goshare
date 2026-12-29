@@ -6,7 +6,6 @@ import (
 	"errors"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -96,20 +95,13 @@ func (s Settings) DeviceName() string {
 
 // ComputerName is what the computer calls itself.
 func ComputerName() string {
-	// The pretty name is the one in the system settings ("Azvya's Laptop").
-	if raw, err := os.ReadFile("/etc/machine-info"); err == nil {
-		for line := range strings.SplitSeq(string(raw), "\n") {
-			if v, ok := strings.CutPrefix(line, "PRETTY_HOSTNAME="); ok {
-				if v = strings.Trim(v, `"'`); v != "" {
-					return v
-				}
-			}
-		}
+	if name := prettyName(); name != "" {
+		return name
 	}
 	if h, err := os.Hostname(); err == nil && h != "" {
 		return h
 	}
-	return "Linux computer"
+	return "Computer"
 }
 
 // DownloadDir is where received files go.
@@ -117,15 +109,12 @@ func (s Settings) DownloadDir() string {
 	if s.Dir != "" {
 		return s.Dir
 	}
+	if dir := downloads(); dir != "" {
+		return dir
+	}
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return os.TempDir()
-	}
-	if out, err := exec.Command("xdg-user-dir", "DOWNLOAD").Output(); err == nil {
-		// Without a Downloads folder it answers with the home folder.
-		if dir := filepath.Clean(strings.TrimSpace(string(out))); filepath.IsAbs(dir) && dir != filepath.Clean(home) {
-			return dir
-		}
 	}
 	return filepath.Join(home, "Downloads")
 }

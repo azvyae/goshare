@@ -31,7 +31,7 @@ jobs:
       # The GTK bindings pass pointers from C, which vet cannot tell from a mistake.
       - run: go vet -unsafeptr=false ./...
       - run: go test ./...
-      - run: shellcheck build.sh install.sh packaging/*.sh
+      - run: shellcheck build.sh install.sh packaging/*.sh packaging/windows/*.sh
 
   # Shares files with Owly's own programs over a virtual cable.
   airdrop:
@@ -97,6 +97,57 @@ jobs:
           merge-multiple: true
       - run: docker run --rm -e DEBIAN_FRONTEND=noninteractive -v "$PWD:/src:ro" -w /src ${{ matrix.base }} packaging/test-install.sh
 
+  windows-package:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      installer: ${{ steps.installer.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: 1.27.5
+          cache: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends nsis
+      - run: ./build.sh windows
+      - id: installer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows
+          path: dist/*-setup.exe
+
+  # Installs GoShare, sends it a file, accepts that in the window and looks at
+  # the result. There is no Wi-Fi or Bluetooth on these computers.
+  windows:
+    needs: windows-package
+    runs-on: windows-2025
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: 1.27.5
+      - run: go vet -unsafeptr=false ./...
+      - run: go test ./...
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.windows-package.outputs.installer }}
+          path: dist
+          merge-multiple: true
+      - run: packaging/windows/test-install.ps1
+        shell: pwsh
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-pictures
+          path: pictures/
+
   site:
     runs-on: ubuntu-24.04
     permissions:
@@ -117,7 +168,7 @@ jobs:
 
   release:
     if: github.ref_type == 'tag'
-    needs: [check, airdrop, package, install, site]
+    needs: [check, airdrop, package, install, windows-package, windows, site]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -126,21 +177,23 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          artifact-ids: ${{ needs.package.outputs.packages }}
+          artifact-ids: ${{ needs.package.outputs.packages }},${{ needs.windows-package.outputs.installer }}
           path: dist
           merge-multiple: true
       - run: |
+          test -f "dist/GoShare-${GITHUB_REF_NAME#v}-setup.exe"
           test -f "dist/goshare_${GITHUB_REF_NAME#v}_amd64.deb"
           test -f "dist/goshare-${GITHUB_REF_NAME#v}-1.x86_64.rpm"
           test -f "dist/goshare-${GITHUB_REF_NAME#v}-1-x86_64.pkg.tar.zst"
-          (cd dist && sha256sum ./*.deb ./*.rpm ./*.pkg.tar.zst > SHA256SUMS)
+          (cd dist && sha256sum ./*.deb ./*.rpm ./*.pkg.tar.zst ./*.exe > SHA256SUMS)
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
             dist/*.deb
             dist/*.rpm
             dist/*.pkg.tar.zst
-      - run: gh release create "$GITHUB_REF_NAME" dist/*.deb dist/*.rpm dist/*.pkg.tar.zst dist/SHA256SUMS --verify-tag --title "GoShare ${GITHUB_REF_NAME#v}" --notes "What is in it is in [CHANGELOG.md](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/CHANGELOG.md)."
+            dist/*.exe
+      - run: gh release create "$GITHUB_REF_NAME" dist/*.deb dist/*.rpm dist/*.pkg.tar.zst dist/*.exe dist/SHA256SUMS --verify-tag --title "GoShare ${GITHUB_REF_NAME#v}" --notes "What is in it is in [CHANGELOG.md](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/CHANGELOG.md)."
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

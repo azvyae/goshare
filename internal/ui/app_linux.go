@@ -1,9 +1,7 @@
-// Package ui is the GoShare window, written against GTK 4 and libadwaita.
 package ui
 
 import (
 	"context"
-	"fmt"
 	"log/slog"
 	"runtime"
 	"slices"
@@ -16,19 +14,12 @@ import (
 	"codeberg.org/puregotk/puregotk/v4/glib"
 	"codeberg.org/puregotk/puregotk/v4/gtk"
 	"github.com/azvyae/goshare/internal/airdrop"
-	"github.com/azvyae/goshare/internal/ble"
 	"github.com/azvyae/goshare/internal/config"
 	"github.com/azvyae/goshare/internal/desktop"
 	"github.com/azvyae/goshare/internal/discovery"
 	"github.com/azvyae/goshare/internal/engine"
 	"github.com/azvyae/goshare/internal/nearby"
 )
-
-// Version is set at build time.
-var Version = "dev"
-
-// keep is how many ended transfers stay on the list.
-const keep = 50
 
 func init() {
 	// GTK belongs to the thread that started it.
@@ -341,39 +332,11 @@ func (a *app) notify(t engine.Transfer) {
 		return
 	}
 	key := strconv.Itoa(t.ID)
-	receiving := t.Direction == engine.Receiving
-	looking := a.win != nil && a.win.IsActive()
-	note := desktop.Note{}
-	switch {
-	case t.State == nearby.AwaitingConsent && receiving:
-		// Always, even with the window open: this one needs an answer.
-		note.Title = fmt.Sprintf("%s wants to share", t.Peer.DisplayName())
-		note.Body = what(t.Items)
-		if isFiles(t.Items) {
-			note.Body += " · " + size(t.Total)
-		}
-		note.Body += pin("\n", t)
-		note.Urgent = true
-	case !t.State.Over() || looking:
+	if note, ok := noteFor(t, a.win != nil && a.win.IsActive()); ok {
+		a.notes.Show(key, note)
+	} else {
 		a.notes.Close(key)
-		return
-	case t.State == nearby.Finished:
-		note.Title = detail(t)
-		note.Body = what(t.Items)
-	case t.State == nearby.Failed:
-		note.Title = "Transfer failed"
-		note.Body = what(t.Items) + "\n" + detail(t)
-	case t.State == nearby.Rejected && !receiving:
-		note.Title = detail(t)
-		note.Body = what(t.Items)
-	default:
-		a.notes.Close(key)
-		return
 	}
-	for _, b := range buttons(t) {
-		note.Buttons = append(note.Buttons, desktop.Button{Action: b.action, Label: b.label})
-	}
-	a.notes.Show(key, note)
 }
 
 func (a *app) noteClicked(key, action, token string) {
@@ -474,17 +437,4 @@ func (a *app) sendTo(addr string) {
 			return
 		}
 	}
-}
-
-// problem is what keeps this computer from being found, in one sentence.
-func (a *app) problem() string {
-	switch {
-	case !a.status.Visible:
-		return ""
-	case a.status.Network != nil:
-		return "Phones cannot find this computer: " + a.status.Network.Error()
-	case a.status.Bluetooth == ble.StatusOff:
-		return "Bluetooth is off, so some phones may not find this computer"
-	}
-	return ""
 }

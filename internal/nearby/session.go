@@ -10,7 +10,6 @@ import (
 	"log/slog"
 	"net"
 	"sync/atomic"
-	"syscall"
 	"time"
 
 	"github.com/azvyae/goshare/internal/pb/connections"
@@ -404,8 +403,7 @@ func (s *session) hangUp() {
 // isHangUp reports whether err is the peer closing the connection, as opposed
 // to something going wrong.
 func isHangUp(err error) bool {
-	return errors.Is(err, io.EOF) || errors.Is(err, errPlainDisconnect) ||
-		errors.Is(err, syscall.ECONNRESET) || errors.Is(err, syscall.EPIPE)
+	return errors.Is(err, io.EOF) || errors.Is(err, errPlainDisconnect) || wasReset(err)
 }
 
 // Friendly turns a transport error into something worth showing.

@@ -3,7 +3,6 @@
 package main
 
 import (
-	"fmt"
 	"log/slog"
 	"os"
 
@@ -34,10 +33,10 @@ func main() {
 			level = slog.LevelDebug
 			continue
 		case "--version":
-			fmt.Println("GoShare", ui.Version)
+			say("GoShare " + ui.Version)
 			return
 		case "--help", "-h":
-			fmt.Print(usage)
+			say(usage)
 			return
 		case "--":
 			args = append(args, os.Args[i+1:]...)
@@ -47,7 +46,8 @@ func main() {
 		}
 		break
 	}
-	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: level}))
+	out, level := logTo(level)
+	log := slog.New(slog.NewTextHandler(out, &slog.HandlerOptions{Level: level}))
 	store, err := config.Open()
 	if store == nil {
 		log.Error("cannot find the settings folder", "err", err)

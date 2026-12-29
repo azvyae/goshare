@@ -325,6 +325,28 @@ func TestShortCoordinate(t *testing.T) {
 	}
 }
 
+func TestWindowsName(t *testing.T) {
+	t.Parallel()
+	for in, want := range map[string]string{
+		"photo.jpg":            "photo.jpg",
+		"notes.txt:hidden.exe": "notes.txt_hidden.exe",
+		"a<b>c|d?e*f\"g.txt":   "a_b_c_d_e_f_g.txt",
+		"invoice.exe. . .":     "invoice.exe",
+		"nul":                  "_nul",
+		"Com1.txt":             "_Com1.txt",
+		"LPT².log":             "_LPT².log",
+		"con .tar.gz":          "_con .tar.gz",
+		"COM10.txt":            "COM10.txt",
+		"console.log":          "console.log",
+		"...":                  "",
+		"12:30 catatan.m4a":    "12_30 catatan.m4a",
+	} {
+		if got := windowsName(in); got != want {
+			t.Errorf("windowsName(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
 func TestSafeFileName(t *testing.T) {
 	t.Parallel()
 	for in, want := range map[string]string{

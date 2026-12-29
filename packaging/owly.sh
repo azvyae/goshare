@@ -2,7 +2,7 @@
 # Fetches Owly, whose radio service comes with the GoShare packages, into
 # dist/owly. It is the release its authors built, checked against the hash here.
 # For a newer one, change both lines and run the AirDrop tests, see
-# internal/airdrop/live_test.go.
+# internal/airdrop/live_linux_test.go.
 set -e
 cd "$(dirname "$0")/.."
 version=0.5.0
