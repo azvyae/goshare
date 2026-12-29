@@ -13,6 +13,10 @@ function Picture($name) {
     $image.Save("$PWD\pictures\$name.png")
 }
 
+function Press($button) {
+    $button.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+}
+
 function Check($what, $ok) {
     if (-not $ok) { throw "failed: $what" }
     Write-Host "ok: $what"
@@ -27,12 +31,12 @@ function WaitFor($what, $seconds, [scriptblock]$ready) {
     throw "failed: $what, after $seconds seconds"
 }
 
-# Button finds a button in the GoShare window by its label, like a screen reader.
-function Button($label) {
+# Button finds a button in a window by its label, like a screen reader.
+function Button($label, $in = 'GoShare') {
     $any = [System.Windows.Automation.TreeScope]
     $name = [System.Windows.Automation.AutomationElement]::NameProperty
     $window = [System.Windows.Automation.AutomationElement]::RootElement.FindFirst($any::Children,
-        (New-Object System.Windows.Automation.PropertyCondition $name, 'GoShare'))
+        (New-Object System.Windows.Automation.PropertyCondition $name, $in))
     if (-not $window) { return $null }
     $window.FindFirst($any::Descendants, (New-Object System.Windows.Automation.PropertyCondition $name, $label))
 }
@@ -63,7 +67,7 @@ try {
     $accept = WaitFor 'it asks before it saves anything' 30 { Button 'Accept' }
     Start-Sleep 2
     Picture 'asked'
-    $accept.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    Press $accept
     WaitFor 'the file arrives' 30 { Test-Path "$downloads\holiday.jpg" } | Out-Null
     Check 'it is the same file' ((Get-FileHash "$downloads\holiday.jpg").Hash -eq (Get-FileHash holiday.jpg).Hash)
     Check 'Windows knows it came from elsewhere' ((Get-Content "$downloads\holiday.jpg" -Stream Zone.Identifier) -contains 'ZoneId=3')
@@ -84,6 +88,15 @@ try {
     $all[0].CloseMainWindow() | Out-Null
     WaitFor 'the browser part goes away with the window' 20 { -not (Button 'Choose Files') } | Out-Null
     Check 'GoShare stays' (-not $all[0].HasExited)
+
+    # Without a window, the notification is where to accept.
+    $send = Start-Process "$dir\goshare-cli.exe" 'send', '-to', '127.0.0.1:47000', 'packaging\windows\goshare.ico' -PassThru -NoNewWindow
+    $accept = WaitFor 'a notification asks' 30 { Button 'Accept' 'New notification' }
+    Start-Sleep 1
+    Picture 'notification'
+    Press $accept
+    WaitFor 'the file arrives' 30 { Test-Path "$downloads\goshare.ico" } | Out-Null
+    $send.WaitForExit(20000) | Out-Null
     Start-Process "$dir\goshare.exe"
     WaitFor 'the window opens again' 30 { Button 'Choose Files' } | Out-Null
     Picture 'again'
