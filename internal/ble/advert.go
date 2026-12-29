@@ -29,6 +29,21 @@ var senderBeacon = []byte{
 	0xBF, 0x2D, 0x5B, 0xA0, 0xE1, 0xD8, 0x75, 0x24, 0xCA, 0,
 }
 
+// appleCompany is Apple's number in Bluetooth advertisements.
+const appleCompany = 0x004C
+
+// appleBeacon says "someone nearby wants to AirDrop". Four hashes of the
+// sender's contact details belong in it. Without any it wakes the devices that
+// are visible to everyone, and tells nobody who we are.
+func appleBeacon() []byte {
+	b := make([]byte, 20)
+	b[0], b[1] = 0x05, 18 // AirDrop, and the length of the rest
+	b[2] = 0x40
+	rand.Read(b[3:6]) // a new tag each time
+	b[10] = 3         // version
+	return b
+}
+
 // bloomFilter says that the advertisement behind the header is for the
 // "NearbySharing" service: 80 bits, five of them set by a MurmurHash3 of the
 // name. The name never changes, so neither does the filter.

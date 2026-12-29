@@ -13,6 +13,9 @@ else
 fi
 [ "$(goshare --version)" = "GoShare $(cat VERSION)" ]
 goshare-cli 2>&1 | grep -q '^Usage:'
+# The radio service for AirDrop starts, and its unit names the right place.
+owlyd=$(sed -n 's/^ExecStart=//p' /usr/lib/systemd/system/owlyd.service)
+"$owlyd" --help | grep -q '^usage:'
 Xvfb :9 >/dev/null 2>&1 &
 export DISPLAY=:9 GSK_RENDERER=cairo HOME=/tmp
 sleep 1

@@ -1,6 +1,6 @@
 # GoShare
 
-Share files, links and text between Linux and Android phones, over the same protocol as Quick Share. Nothing to install on the phone.
+Share files, links and text between Linux and Android phones, over the same protocol as Quick Share. Also with iPhone, iPad and Mac, over AirDrop, if your Wi-Fi card allows it. Nothing to install on the phone.
 
 GoShare is a rewrite of [rquickshare](https://github.com/Martichou/rquickshare) in Go, with a native GTK window.
 
@@ -11,6 +11,7 @@ GoShare is a rewrite of [rquickshare](https://github.com/Martichou/rquickshare) 
 - Receives files, folders, links, text and Wi-Fi passwords. A notification asks before anything is saved.
 - Sends files, folders, links and text. Drop them on the window, or run `goshare FILE...`.
 - Shows the same four-digit PIN as the phone, so you know who you are talking to.
+- Shares files, folders and links with iPhone, iPad and Mac over AirDrop, on [Wi-Fi cards that can](#iphone-ipad-and-mac).
 - Stays in the tray and can start at login.
 - Works from a terminal too: `goshare-cli list`, `goshare-cli send`, `goshare-cli receive`.
 
@@ -38,10 +39,21 @@ Building takes Go 1.26 or later, and no C compiler.
 
 `./build.sh package` makes the packages with [nfpm](https://nfpm.goreleaser.com).
 
+## iPhone, iPad and Mac
+
+1. Turn on AirDrop in GoShare, or add `-airdrop` to a `goshare-cli` command. If your Wi-Fi card cannot do it, GoShare says so.
+2. On the iPhone, open Control Center and set AirDrop to Everyone for 10 Minutes.
+
+AirDrop does not use your Wi-Fi network but a radio link of Apple's own, AWDL. Driving the Wi-Fi card for that takes a system service, which GoShare does not reinvent: the packages bring the one from [Owly](https://github.com/t4t5/owly), whose authors keep a [list of cards](https://github.com/t4t5/owly#supported-hardware) that work. It borrows the card only while AirDrop is on. The packages replace Owly's own, so its `owly` command goes away. When you build GoShare from source, install Owly yourself.
+
+Most Intel cards cannot do Wi-Fi and AirDrop at once. On those, GoShare says so, pauses Wi-Fi while AirDrop is on, and brings it back after ten minutes or when you turn it off. Sending to an iPhone needs Bluetooth on this computer, to wake it.
+
+Not supported: Contacts Only, which needs an Apple account, and files over 8 GB. AirDrop has no plain text, so text arrives as a file.
+
 ## When a phone does not find the computer
 
 - Both have to be on the same network, and the network must let its devices talk to each other. Guest networks often do not.
-- With a firewall on, set `"port"` in `~/.config/goshare/config.json` to a fixed number and allow that TCP port.
+- With a firewall on, set `"port"` in `~/.config/goshare/config.json` to a fixed number and allow that TCP port. AirDrop uses TCP port 8771 on the interface `awdl0`.
 - When sending to a phone, set Quick Share on the phone to be visible to everyone.
 - `goshare --verbose` prints what happens.
 
@@ -52,7 +64,10 @@ flowchart LR
     Phone <-->|mDNS| Avahi
     Phone <-->|Bluetooth LE| BlueZ
     Phone <-->|TCP, encrypted| nearby
+    iPhone <-->|AWDL| Owly
     subgraph GoShare
+        Owly --- airdrop
+        airdrop --- engine
         Avahi --- discovery
         BlueZ --- ble
         discovery --- engine
@@ -68,15 +83,16 @@ flowchart LR
 | `internal/nearby` | The protocol: handshake, encryption, transfers, moving from Bluetooth to Wi-Fi |
 | `internal/discovery` | Finding devices and being found on the network, through Avahi |
 | `internal/ble` | Being found over Bluetooth, and the transport phones use there, through BlueZ |
+| `internal/airdrop` | AirDrop: the protocol, being found by Apple devices, and borrowing the Wi-Fi card from Owly |
 | `internal/engine` | Puts those together |
 | `internal/desktop` | Notifications, tray icon, starting at login |
 | `internal/ui` | The window |
 | `site` | The website, goshare.azvya.dev |
 
-`go test ./...` runs the tests. `GOSHARE_LIVE=1 go test ./internal/engine` also uses the real network and Bluetooth, and `GOSHARE_PICTURES=folder go test ./internal/ui -run Pictures` saves a picture of every page.
+`go test ./...` runs the tests. `GOSHARE_LIVE=1 go test ./internal/engine` also uses the real network and Bluetooth, and `GOSHARE_PICTURES=folder go test ./internal/ui -run Pictures` saves a picture of every page. `internal/airdrop/live_test.go` says how to test AirDrop against Owly without a radio.
 
 ## Credits and license
 
-The protocol was worked out by [NearDrop](https://github.com/grishka/NearDrop), [rquickshare](https://github.com/Martichou/rquickshare) and its forks by [asulwer](https://github.com/asulwer/rquickshare) and [martinalderson](https://github.com/martinalderson/rquickshare), which GoShare is based on, and by Google's own [Nearby Connections](https://github.com/google/nearby), where the files in `proto/` come from (Apache 2.0).
+The protocol was worked out by [NearDrop](https://github.com/grishka/NearDrop), [rquickshare](https://github.com/Martichou/rquickshare) and its forks by [asulwer](https://github.com/asulwer/rquickshare) and [martinalderson](https://github.com/martinalderson/rquickshare), which GoShare is based on, and by Google's own [Nearby Connections](https://github.com/google/nearby), where the files in `proto/` come from (Apache 2.0). The packages contain `owlyd` from [Owly](https://github.com/t4t5/owly) (MIT). AirDrop follows [the specification](https://github.com/t4t5/owly/blob/main/docs/SPEC.md) by the authors of Owly, who built on [OWL and OpenDrop](https://owlink.org).
 
-GPL-3.0, like rquickshare. Quick Share is a trademark of Google; GoShare is not connected to Google.
+GPL-3.0, like rquickshare. Quick Share is a trademark of Google and AirDrop one of Apple; GoShare is not connected to either.

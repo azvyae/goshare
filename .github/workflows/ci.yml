@@ -31,7 +31,26 @@ jobs:
       # The GTK bindings pass pointers from C, which vet cannot tell from a mistake.
       - run: go vet -unsafeptr=false ./...
       - run: go test ./...
-      - run: shellcheck build.sh install.sh packaging/test-install.sh
+      - run: shellcheck build.sh install.sh packaging/*.sh
+
+  # Shares files with Owly's own programs over a virtual cable.
+  airdrop:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: 1.27.5
+      - run: |
+          packaging/owly.sh
+          mkdir live
+          cp dist/owly/usr/bin/owly dist/owly/usr/lib/owly/owlyd live/
+      - run: CGO_ENABLED=0 go test -c -o live/airdrop.test ./internal/airdrop
+      - run: sudo GOSHARE_OWLY="$PWD/live" timeout 120 ./live/airdrop.test -test.run Live -test.v
 
   package:
     runs-on: ubuntu-24.04
@@ -98,7 +117,7 @@ jobs:
 
   release:
     if: github.ref_type == 'tag'
-    needs: [check, package, install, site]
+    needs: [check, airdrop, package, install, site]
     runs-on: ubuntu-24.04
     permissions:
       contents: write

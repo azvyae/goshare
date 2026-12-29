@@ -7,9 +7,11 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
+	"slices"
 	"sync"
 	"time"
 
+	"github.com/azvyae/goshare/internal/airdrop"
 	"github.com/azvyae/goshare/internal/ble"
 	"github.com/azvyae/goshare/internal/config"
 	"github.com/azvyae/goshare/internal/discovery"
@@ -49,9 +51,17 @@ type Status struct {
 	Until     time.Time // when visibility ends by itself; zero for never
 	Network   error     // why devices on the network cannot find us
 	Bluetooth ble.Status
+	AirDrop   airdrop.Status
 }
 
 type control interface{ Cancel() }
+
+// question is a transfer that waits for the user.
+type question interface {
+	control
+	Accept()
+	Reject()
+}
 
 // Engine is the running service.
 type Engine struct {
@@ -65,6 +75,7 @@ type Engine struct {
 	ctx    context.Context
 	adv    *discovery.Advertiser
 	radio  *ble.Radio
+	apple  *airdrop.Service
 	listen net.Listener
 
 	mu         sync.Mutex
@@ -73,6 +84,8 @@ type Engine struct {
 	status     Status
 	until      *time.Timer
 	stopBrowse context.CancelFunc
+	peers      [2][]discovery.Peer // over Quick Share, and over AirDrop
+	reporting  sync.Mutex          // keeps reports about peers in order
 	wg         sync.WaitGroup
 }
 
@@ -107,8 +120,29 @@ func (e *Engine) Start(ctx context.Context) error {
 	e.radio.OnSender = e.adv.Repeat
 	e.radio.OnStatus = func(st ble.Status) { e.setStatus(func(s *Status) { s.Bluetooth = st }) }
 
+	e.apple = airdrop.New(airdrop.Config{
+		Log:  e.log,
+		Name: func() string { return e.store.Get().DeviceName() },
+		Dir:  func() string { return e.store.Get().DownloadDir() },
+		Serve: func(in *airdrop.Inbound) {
+			id := e.newID()
+			in.OnUpdate = func(s nearby.Snapshot) { e.on.Transfer(Transfer{ID: id, Direction: Receiving, Snapshot: s}) }
+			e.run(id, in, in.Run, e.log.With("over", "AirDrop"))
+		},
+		Busy:     func() bool { return len(e.overAirDrop()) > 0 },
+		OnStatus: e.airDropChanged,
+		OnPeers: func(found []airdrop.Peer) {
+			var ps []discovery.Peer
+			for _, p := range found {
+				ps = append(ps, discovery.Peer{Device: p.Device, Addr: p.Addr, AirDrop: true})
+			}
+			e.setPeers(1, ps)
+		},
+	})
+
 	e.keep("network announcement", e.adv.Run)
 	e.keep("bluetooth", e.radio.Run)
+	e.keep("AirDrop", e.apple.Run)
 	e.wg.Go(e.acceptLoop)
 	context.AfterFunc(ctx, func() { l.Close() })
 
@@ -283,6 +317,23 @@ func (e *Engine) run(id int, c control, run func(context.Context) error, log *sl
 func (e *Engine) Send(p discovery.Peer, payload nearby.Payload) int {
 	id := e.newID()
 	log := e.log.With("to", p.Addr)
+	if p.AirDrop {
+		out, err := airdrop.NewOutbound(p.Addr, p.Device, payload, e.self(), log)
+		if err != nil {
+			go e.on.Transfer(Transfer{ID: id, Direction: Sending, Snapshot: nearby.Snapshot{State: nearby.Failed, Peer: p.Device, Err: err}})
+			return id
+		}
+		out.OnUpdate = func(s nearby.Snapshot) { e.on.Transfer(Transfer{ID: id, Direction: Sending, Snapshot: s}) }
+		e.mu.Lock()
+		e.running[id] = out // from now on, for the beacon
+		e.mu.Unlock()
+		e.beacon()
+		go func() {
+			e.run(id, out, out.Run, log)
+			e.beacon()
+		}()
+		return id
+	}
 	out := nearby.NewOutbound(p.Addr, p.Device, payload, nearby.OutboundConfig{
 		Self: e.self(), ID: e.id, Log: log,
 		OnUpdate: func(s nearby.Snapshot) { e.on.Transfer(Transfer{ID: id, Direction: Sending, Snapshot: s}) },
@@ -299,13 +350,13 @@ func (e *Engine) find(id int) control {
 
 // Accept, Reject and Cancel do nothing for a transfer that is already over.
 func (e *Engine) Accept(id int) {
-	if in, ok := e.find(id).(*nearby.Inbound); ok {
+	if in, ok := e.find(id).(question); ok {
 		in.Accept()
 	}
 }
 
 func (e *Engine) Reject(id int) {
-	if in, ok := e.find(id).(*nearby.Inbound); ok {
+	if in, ok := e.find(id).(question); ok {
 		in.Reject()
 	}
 }
@@ -323,14 +374,77 @@ func (e *Engine) Busy() bool {
 	return len(e.running) > 0
 }
 
+// SetAirDrop turns sharing with Apple devices on or off. It borrows the Wi-Fi
+// card, so it is never on by itself. The status tells how it goes.
+func (e *Engine) SetAirDrop(on bool) { e.apple.Set(on) }
+
+// CheckAirDrop looks again whether AirDrop can be used here.
+func (e *Engine) CheckAirDrop() { e.apple.Check() }
+
+func (e *Engine) airDropChanged(s airdrop.Status) {
+	e.setStatus(func(st *Status) { st.AirDrop = s })
+	if s.State == airdrop.Stopping {
+		for _, c := range e.overAirDrop() {
+			c.Cancel()
+		}
+	}
+	e.beacon()
+}
+
+// overAirDrop is the transfers with Apple devices.
+func (e *Engine) overAirDrop() []control {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	var out []control
+	for _, c := range e.running {
+		switch c.(type) {
+		case *airdrop.Inbound, *airdrop.Outbound:
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
+// beacon keeps Apple devices awake for as long as we need one: while looking
+// for them, and until everything is sent.
+func (e *Engine) beacon() {
+	e.mu.Lock()
+	wanted := e.stopBrowse != nil
+	for _, c := range e.running {
+		if _, ok := c.(*airdrop.Outbound); ok {
+			wanted = true
+		}
+	}
+	wanted = wanted && e.status.AirDrop.State == airdrop.On
+	e.mu.Unlock()
+	e.radio.SetApple(wanted)
+}
+
+// setPeers replaces the devices found one way and reports all of them.
+func (e *Engine) setPeers(way int, ps []discovery.Peer) {
+	e.reporting.Lock()
+	defer e.reporting.Unlock()
+	e.mu.Lock()
+	e.peers[way] = ps
+	all := slices.Concat(e.peers[0], e.peers[1])
+	looking := e.stopBrowse != nil
+	e.mu.Unlock()
+	if looking {
+		e.on.Peers(all)
+	}
+}
+
 // Look starts or stops looking for devices to send to.
 func (e *Engine) Look(on bool) {
+	e.apple.Look(on)
+	defer e.beacon()
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	if on == (e.stopBrowse != nil) {
 		return
 	}
 	e.radio.SetSending(on)
+	e.peers = [2][]discovery.Peer{}
 	if !on {
 		e.stopBrowse()
 		e.stopBrowse = nil
@@ -342,7 +456,7 @@ func (e *Engine) Look(on bool) {
 		for ctx.Err() == nil {
 			err := discovery.Browse(ctx, e.log, func(p []discovery.Peer) {
 				if ctx.Err() == nil {
-					e.on.Peers(p)
+					e.setPeers(0, p)
 				}
 			})
 			if ctx.Err() != nil {

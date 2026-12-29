@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/azvyae/goshare/internal/airdrop"
 	"github.com/azvyae/goshare/internal/engine"
 	"github.com/azvyae/goshare/internal/nearby"
 )
@@ -64,12 +65,12 @@ func detail(t engine.Transfer) string {
 		return "Connecting to " + who + "…"
 	case nearby.AwaitingConsent:
 		if t.Direction == engine.Sending {
-			return fmt.Sprintf("Waiting for %s to accept · PIN %s", who, t.PIN)
+			return "Waiting for " + who + " to accept" + pin(" · ", t)
 		}
 		if files {
-			return fmt.Sprintf("From %s · %s · PIN %s", who, size(t.Total), t.PIN)
+			return fmt.Sprintf("From %s · %s", who, size(t.Total)) + pin(" · ", t)
 		}
-		return fmt.Sprintf("From %s · PIN %s", who, t.PIN)
+		return "From " + who + pin(" · ", t)
 	case nearby.Transferring:
 		if t.Direction == engine.Sending {
 			if t.Done >= t.Total {
@@ -96,6 +97,14 @@ func detail(t engine.Transfer) string {
 		why = sentence(t.Err.Error())
 	}
 	return why + " · " + who
+}
+
+// pin is the number both screens show. AirDrop has none.
+func pin(before string, t engine.Transfer) string {
+	if t.PIN == "" {
+		return ""
+	}
+	return before + "PIN " + t.PIN
 }
 
 func sentence(s string) string {
@@ -199,6 +208,60 @@ func visibility(s engine.Status) string {
 		return "Phones nearby can find this computer until " + s.Until.Format(time.TimeOnly)[:5]
 	}
 	return "Phones nearby can find this computer"
+}
+
+// airDrop describes sharing with Apple devices.
+func airDrop(s airdrop.Status) string {
+	switch {
+	case s.State == airdrop.Missing:
+		return "To share with iPhone, iPad and Mac, install the GoShare package"
+	case s.State == airdrop.Starting:
+		return "Starting…"
+	case s.State == airdrop.Stopping && s.PausesWiFi:
+		return "Bringing Wi-Fi back…"
+	case s.State == airdrop.Stopping:
+		return "Stopping…"
+	case s.State == airdrop.On:
+		text := "iPhone, iPad and Mac can find this computer"
+		if !s.Until.IsZero() {
+			text += " until " + s.Until.Format(time.TimeOnly)[:5]
+		}
+		if s.PausesWiFi {
+			text += ". Wi-Fi is paused"
+		}
+		return text
+	case s.Problem != "":
+		return sentence(s.Problem)
+	case s.PausesWiFi:
+		return "For iPhone, iPad and Mac. Pauses Wi-Fi for up to 10 minutes"
+	}
+	return "For iPhone, iPad and Mac"
+}
+
+// offerAirDrop is what looking for Apple devices means.
+func offerAirDrop(s airdrop.Status) string {
+	switch {
+	case s.State == airdrop.Starting:
+		return "Starting…"
+	case s.PausesWiFi:
+		return "Turns on AirDrop, which pauses Wi-Fi for up to 10 minutes"
+	}
+	return "Turns on AirDrop"
+}
+
+// howToAppear tells what to do on a device that does not show up.
+func howToAppear(s airdrop.Status) string {
+	const (
+		android = "On an Android phone, open Quick Share settings and choose who can share with you: everyone"
+		apple   = "On an iPhone, open Control Center and set AirDrop to Everyone for 10 Minutes"
+	)
+	switch {
+	case s.State != airdrop.On:
+		return android
+	case s.PausesWiFi: // and with it the network Android phones are on
+		return apple
+	}
+	return android + ". " + apple
 }
 
 func firstLine(s string) string {

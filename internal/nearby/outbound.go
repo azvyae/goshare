@@ -198,7 +198,7 @@ func (s *Outbound) Run(ctx context.Context) error {
 		return nil
 	}
 	if err != nil {
-		s.end(Failed, friendly(err))
+		s.end(Failed, Friendly(err))
 		return fmt.Errorf("connecting: %w", err)
 	}
 
@@ -212,7 +212,7 @@ func (s *Outbound) Run(ctx context.Context) error {
 		s.end(Finished, nil)
 		return nil
 	}
-	s.end(Failed, friendly(err))
+	s.end(Failed, Friendly(err))
 	return err
 }
 
@@ -565,5 +565,5 @@ func preview(s string) string {
 	if utf8.RuneCountInString(line) > 60 {
 		line = string([]rune(line)[:59]) + "…"
 	}
-	return cleanName(line)
+	return CleanName(line)
 }

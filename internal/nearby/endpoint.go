@@ -100,7 +100,7 @@ func DecodeEndpointInfo(b []byte) (Device, error) {
 		if 18+n > len(b) {
 			return Device{}, errors.New("endpoint info shorter than its name")
 		}
-		d.Name = cleanName(string(b[18 : 18+n]))
+		d.Name = CleanName(string(b[18 : 18+n]))
 	}
 	return d, nil
 }
@@ -139,17 +139,23 @@ func decodeBase64(s string) ([]byte, error) {
 	return base64.RawURLEncoding.DecodeString(strings.TrimRight(s, "="))
 }
 
-// cleanName makes a peer-supplied name safe to show: valid UTF-8, no control
-// characters.
-func cleanName(s string) string {
+// CleanName makes a peer-supplied name safe to show: valid UTF-8, without
+// unsafe characters.
+func CleanName(s string) string {
 	s = strings.ToValidUTF8(s, "\uFFFD")
 	s = strings.Map(func(r rune) rune {
-		if r < 0x20 || r == 0x7f {
+		if UnsafeRune(r) {
 			return -1
 		}
 		return r
 	}, s)
 	return strings.TrimSpace(s)
+}
+
+// UnsafeRune is for control characters, and for those that change the direction
+// of the text, which can make "photo\u202Egpj.exe" look like a picture.
+func UnsafeRune(r rune) bool {
+	return r < 0x20 || r == 0x7f || r >= 0x202A && r <= 0x202E || r >= 0x2066 && r <= 0x2069
 }
 
 func truncateUTF8(s string, n int) string {

@@ -21,7 +21,7 @@ export type PageKey = keyof typeof PATHS;
 export const PAGES = Object.keys(PATHS) as PageKey[];
 
 /** Day the pages last changed in substance. */
-export const UPDATED = "2026-12-28";
+export const UPDATED = "2026-12-29";
 
 export const VERSION = readFileSync(join(import.meta.dir, "../../VERSION"), "utf8").trim();
 const release = `${REPO}/releases/download/v${VERSION}`;

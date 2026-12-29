@@ -106,7 +106,7 @@ export const COPY: Record<Lang, Copy> = {
         copy: "Salin",
         copied: "Tersalin",
         h1: ["Quick Share", "di Linux"],
-        lead: "Kirim foto, file, link, dan teks antara laptop Linux dan HP Android. Di HP nggak perlu install apa-apa, karena Quick Share-nya udah ada di sana.",
+        lead: "Kirim foto, file, link, dan teks antara laptop Linux dan HP Android. Di HP nggak perlu install apa-apa, karena Quick Share-nya udah ada di sana. iPhone juga bisa, lewat AirDrop.",
         download: "Unduh GoShare",
         source: "Lihat kodenya",
         facts: "Gratis dan open source. Untuk Ubuntu, Debian, Fedora, dan Arch.",
@@ -169,7 +169,7 @@ export const COPY: Record<Lang, Copy> = {
         faq: {
             title: "Yang sering ditanya",
             items: [
-                ["Bisa buat iPhone?", "Belum. GoShare memakai protokol Quick Share, yang ada di HP Android."],
+                ["Bisa buat iPhone?", "Bisa, lewat AirDrop, mulai versi 0.2.0. Syaratnya kartu Wi-Fi laptop lu mendukung, dan GoShare yang memeriksanya. Di banyak laptop Intel, Wi-Fi terputus selama AirDrop menyala."],
                 ["Perlu internet?", "Nggak. Yang penting laptop dan HP ada di jaringan Wi-Fi yang sama."],
                 ["Harus punya Bluetooth?", "Nggak wajib. Tapi tanpa Bluetooth, ada HP yang nggak nemu laptop lu."],
                 ["Apa ini buatan Google?", "Bukan. GoShare ditulis ulang dari rquickshare, proyek open source, dan nggak ada hubungannya dengan Google. Quick Share adalah merek dagang Google."],
@@ -231,6 +231,13 @@ export const COPY: Record<Lang, Copy> = {
                     code: FIREWALL,
                 },
                 {
+                    title: "Kalau HP-nya iPhone",
+                    body: [
+                        "Nyalakan AirDrop di jendela GoShare. Di iPhone, buka Pusat Kontrol dan setel AirDrop ke Semua Orang selama 10 Menit. Biarkan layarnya menyala.",
+                        "Kalau GoShare bilang kartu Wi-Fi-nya nggak bisa, pakai kabel atau LocalSend. Firewall lu aktif? Izinkan port TCP 8771 di antarmuka `awdl0`.",
+                    ],
+                },
+                {
                     title: "Lihat apa yang terjadi",
                     body: ["Tutup GoShare sepenuhnya, lalu jalankan dari terminal. Semua yang terjadi di balik layar akan tampil di situ."],
                     code: "goshare --verbose",
@@ -241,12 +248,12 @@ export const COPY: Record<Lang, Copy> = {
         },
         lost: { title: "Halamannya nggak ada", body: "Alamatnya mungkin salah ketik, atau halamannya sudah pindah.", home: "Ke beranda" },
         foot: {
-            line: "Kirim file antara Linux dan HP Android.",
+            line: "Kirim file antara Linux dan HP.",
             changes: "Perubahan",
             license: "Lisensi GPL-3.0",
             by: "Dibuat Azvya Erstevan",
             report: "Laporkan masalah",
-            mark: "Quick Share adalah merek dagang Google. GoShare nggak ada hubungannya dengan Google.",
+            mark: "Quick Share adalah merek dagang Google, AirDrop merek dagang Apple. GoShare nggak ada hubungannya dengan keduanya.",
         },
     },
     en: {
@@ -280,7 +287,7 @@ export const COPY: Record<Lang, Copy> = {
         copy: "Copy",
         copied: "Copied",
         h1: ["Quick Share", "for Linux"],
-        lead: "Send photos, files, links and text between your Linux laptop and an Android phone. There is nothing to install on the phone, because Quick Share is already there.",
+        lead: "Send photos, files, links and text between your Linux laptop and an Android phone. There is nothing to install on the phone, because Quick Share is already there. iPhones work too, over AirDrop.",
         download: "Get GoShare",
         source: "See the code",
         facts: "Free and open source. For Ubuntu, Debian, Fedora and Arch.",
@@ -339,7 +346,7 @@ export const COPY: Record<Lang, Copy> = {
         faq: {
             title: "Common questions",
             items: [
-                ["Does it work with an iPhone?", "Not yet. GoShare uses the Quick Share protocol, which is on Android phones."],
+                ["Does it work with an iPhone?", "Yes, over AirDrop, since version 0.2.0. Your laptop's Wi-Fi card has to support it, and GoShare tells you if it does. On many Intel laptops, Wi-Fi pauses while AirDrop is on."],
                 ["Does it need the internet?", "No. The laptop and the phone only have to be on the same Wi-Fi network."],
                 ["Do I need Bluetooth?", "It is optional, but without it some phones will not find your laptop."],
                 ["Is this made by Google?", "No. GoShare is a rewrite of rquickshare, an open source project, and is not connected to Google. Quick Share is a trademark of Google."],
@@ -400,6 +407,13 @@ export const COPY: Record<Lang, Copy> = {
                     code: FIREWALL,
                 },
                 {
+                    title: "If the phone is an iPhone",
+                    body: [
+                        "Turn on AirDrop in the GoShare window. On the iPhone, open Control Center and set AirDrop to Everyone for 10 Minutes. Keep its screen on.",
+                        "If GoShare says the Wi-Fi card can't do it, use a cable or LocalSend. With a firewall on, allow TCP port 8771 on the interface `awdl0`.",
+                    ],
+                },
+                {
                     title: "See what is happening",
                     body: ["Quit GoShare completely, then start it from a terminal. It prints everything it does."],
                     code: "goshare --verbose",
@@ -410,12 +424,12 @@ export const COPY: Record<Lang, Copy> = {
         },
         lost: { title: "This page does not exist", body: "The address may be mistyped, or the page has moved.", home: "Go to the home page" },
         foot: {
-            line: "Send files between Linux and Android phones.",
+            line: "Send files between Linux and phones.",
             changes: "Changelog",
             license: "GPL-3.0 license",
             by: "Made by Azvya Erstevan",
             report: "Report a problem",
-            mark: "Quick Share is a trademark of Google. GoShare is not connected to Google.",
+            mark: "Quick Share is a trademark of Google, AirDrop one of Apple. GoShare is not connected to either.",
         },
     },
 };

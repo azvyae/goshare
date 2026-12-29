@@ -11,7 +11,9 @@ license: GPL-3.0-only
 description: |
   Share files with phones nearby
   GoShare sends and receives files, links and text between Linux and Android
-  phones, over the same protocol as Quick Share.
+  phones, over the same protocol as Quick Share, and shares with iPhone, iPad
+  and Mac over AirDrop. The radio service for AirDrop is Owly's
+  (https://github.com/t4t5/owly).
 contents:
   - src: dist/${GOARCH}/goshare
     dst: /usr/bin/goshare
@@ -27,12 +29,55 @@ contents:
     dst: /usr/share/icons/hicolor/symbolic/apps/dev.azvya.GoShare-symbolic.svg
   - src: LICENSE
     dst: /usr/share/doc/goshare/copyright
+  # Owly's radio service, from packaging/owly.sh. Everything is where Owly's own
+  # package has it, so the two cannot be installed together.
+  - src: dist/owly/usr/lib/owly/owlyd
+    dst: /usr/lib/owly/owlyd
+    packager: deb
+  - src: dist/owly/usr/lib/owly/owlyd
+    dst: /usr/lib/owly/owlyd
+    packager: archlinux
+  - src: dist/owly/usr/lib/owly/owlyd
+    dst: /usr/libexec/owly/owlyd
+    packager: rpm
+  - src: dist/owly/usr/lib/systemd/system/owlyd.service
+    dst: /usr/lib/systemd/system/owlyd.service
+    packager: deb
+  - src: dist/owly/usr/lib/systemd/system/owlyd.service
+    dst: /usr/lib/systemd/system/owlyd.service
+    packager: archlinux
+  - src: dist/owly/owlyd-rpm.service
+    dst: /usr/lib/systemd/system/owlyd.service
+    packager: rpm
+  - src: dist/owly/usr/lib/systemd/network/10-owly-awdl0.link
+    dst: /usr/lib/systemd/network/10-owly-awdl0.link
+  - src: dist/owly/usr/lib/NetworkManager/conf.d/90-owly-unmanaged.conf
+    dst: /usr/lib/NetworkManager/conf.d/90-owly-unmanaged.conf
+  - src: dist/owly/usr/share/dbus-1/system-services/io.github.t4t5.Owly.service
+    dst: /usr/share/dbus-1/system-services/io.github.t4t5.Owly.service
+  - src: dist/owly/usr/share/dbus-1/system.d/io.github.t4t5.Owly.conf
+    dst: /usr/share/dbus-1/system.d/io.github.t4t5.Owly.conf
+  - src: dist/owly/usr/share/polkit-1/actions/io.github.t4t5.Owly.policy
+    dst: /usr/share/polkit-1/actions/io.github.t4t5.Owly.policy
+  - src: dist/owly/usr/share/doc/owly/LICENSE
+    dst: /usr/share/doc/goshare/copyright.owly
+scripts:
+  postinstall: packaging/after-install.sh
+  preremove: packaging/before-remove.sh
+  postremove: packaging/after-remove.sh
+archlinux:
+  scripts:
+    postupgrade: packaging/after-install.sh
+conflicts: [owly]
+replaces: [owly]
 overrides:
   deb:
-    depends: [libgtk-4-1, "libadwaita-1-0 (>= 1.6)", avahi-daemon]
-    recommends: [bluez, xdg-user-dirs]
+    depends: [libgtk-4-1, "libadwaita-1-0 (>= 1.6)", avahi-daemon, "libc6 (>= 2.34)", libgcc-s1]
+    recommends: [bluez, xdg-user-dirs, polkitd, network-manager, iproute2, iputils-ping]
+    suggests: [hostapd]
   rpm:
-    depends: [gtk4, "libadwaita >= 1.6", avahi]
-    recommends: [bluez, xdg-user-dirs]
+    depends: [gtk4, "libadwaita >= 1.6", avahi, libgcc]
+    recommends: [bluez, xdg-user-dirs, polkit, NetworkManager, iproute, iputils]
+    suggests: [hostapd]
   archlinux:
-    depends: [gtk4, libadwaita, avahi]
+    depends: [gtk4, libadwaita, avahi, gcc-libs, polkit, iproute2, iputils]

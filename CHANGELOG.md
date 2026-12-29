@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+
+- Shares files, folders and links with iPhone, iPad and Mac over AirDrop, both ways, on [Wi-Fi cards that can](https://github.com/t4t5/owly#supported-hardware). Many cannot do both at once: there, Wi-Fi pauses while AirDrop is on.
+- The packages bring the radio service of [Owly](https://github.com/t4t5/owly), version 0.5.0, which AirDrop needs. They replace Owly's own package.
+- `goshare-cli` has `-airdrop` for the same.
+- Names from other devices can no longer hide their file type with characters that reverse the text.
+
 ## 0.1.0
 
 First release.

@@ -14,6 +14,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/azvyae/goshare/internal/airdrop"
 	"github.com/azvyae/goshare/internal/config"
 	"github.com/azvyae/goshare/internal/discovery"
 	"github.com/azvyae/goshare/internal/engine"
@@ -26,6 +27,7 @@ const usage = `Usage:
   goshare-cli send [-to NAME] -text TEXT   send text or a link
   goshare-cli receive [-yes] [-dir DIR]    receive until stopped
 
+Add -airdrop for iPhone, iPad and Mac, which pauses Wi-Fi on some computers.
 Add -v to see what happens underneath.
 `
 
@@ -54,9 +56,19 @@ func main() {
 	}
 }
 
-func start(ctx context.Context, verbose, visible bool, dir string, on engine.Handlers) (*engine.Engine, error) {
+// flags are the ones every command has.
+type flags struct{ verbose, airDrop *bool }
+
+func commonFlags(fs *flag.FlagSet) flags {
+	return flags{
+		verbose: fs.Bool("v", false, "show details"),
+		airDrop: fs.Bool("airdrop", false, "also share with iPhone, iPad and Mac"),
+	}
+}
+
+func start(ctx context.Context, common flags, visible bool, dir string, on engine.Handlers) (*engine.Engine, error) {
 	level := slog.LevelWarn
-	if verbose {
+	if *common.verbose {
 		level = slog.LevelDebug
 	}
 	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: level}))
@@ -87,20 +99,68 @@ func start(ctx context.Context, verbose, visible bool, dir string, on engine.Han
 	if err != nil {
 		return nil, err
 	}
+	states := make(chan airdrop.Status, 64)
+	report := on.Status
+	on.Status = func(s engine.Status) {
+		select {
+		case states <- s.AirDrop:
+		default:
+		}
+		if report != nil {
+			report(s)
+		}
+	}
 	e := engine.New(store, log, on)
-	return e, e.Start(ctx)
+	if err := e.Start(ctx); err != nil || !*common.airDrop {
+		return e, err
+	}
+	return e, airDrop(ctx, e, states)
+}
+
+// finish ends the engine and waits for it: Wi-Fi may have to come back.
+func finish(stop func(), e *engine.Engine) {
+	stop()
+	if e != nil {
+		e.Wait()
+	}
+}
+
+// airDrop turns AirDrop on and waits until it is.
+func airDrop(ctx context.Context, e *engine.Engine, states <-chan airdrop.Status) error {
+	asked := false
+	for {
+		select {
+		case s := <-states:
+			switch {
+			case s.State == airdrop.Missing:
+				return errors.New("this copy of GoShare came without the radio service for AirDrop: https://goshare.azvya.dev/en/airdrop-for-linux")
+			case s.State == airdrop.Unsupported, s.State == airdrop.Off && s.Problem != "":
+				return errors.New(s.Problem)
+			case s.State == airdrop.Off && !asked:
+				asked = true
+				if s.PausesWiFi {
+					fmt.Fprintln(os.Stderr, "Wi-Fi is paused while AirDrop is on.")
+				}
+				e.SetAirDrop(true)
+			case s.State == airdrop.On:
+				return nil
+			}
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+	}
 }
 
 func list(ctx context.Context, args []string) error {
 	fs := flag.NewFlagSet("list", flag.ExitOnError)
 	wait := fs.Duration("wait", 8*time.Second, "how long to look")
-	verbose := fs.Bool("v", false, "show details")
+	common := commonFlags(fs)
 	fs.Parse(args)
-	ctx, stop := context.WithTimeout(ctx, *wait)
+	ctx, stop := context.WithCancel(ctx)
 	defer stop()
 	seen := make(map[string]bool)
-	e, err := start(ctx, *verbose, false, "", engine.Handlers{
-		Transfer: func(engine.Transfer) {}, Status: func(engine.Status) {},
+	e, err := start(ctx, common, false, "", engine.Handlers{
+		Transfer: func(engine.Transfer) {},
 		Peers: func(ps []discovery.Peer) {
 			for _, p := range ps {
 				if line := p.Device.DisplayName() + "\t" + p.Addr; !seen[line] {
@@ -110,12 +170,15 @@ func list(ctx context.Context, args []string) error {
 			}
 		},
 	})
+	defer finish(stop, e)
 	if err != nil {
 		return err
 	}
 	e.Look(true)
-	<-ctx.Done()
-	e.Wait()
+	select {
+	case <-time.After(*wait):
+	case <-ctx.Done():
+	}
 	return nil
 }
 
@@ -124,7 +187,7 @@ func send(ctx context.Context, args []string) error {
 	to := fs.String("to", "", "device name, or address:port")
 	text := fs.String("text", "", "text or link to send instead of files")
 	wait := fs.Duration("wait", 60*time.Second, "how long to look for the device")
-	verbose := fs.Bool("v", false, "show details")
+	common := commonFlags(fs)
 	fs.Parse(args)
 	payload := nearby.Payload{Text: *text}
 	if *text == "" {
@@ -139,14 +202,14 @@ func send(ctx context.Context, args []string) error {
 	defer stop()
 	peers := make(chan []discovery.Peer, 16)
 	updates := make(chan engine.Transfer, 256)
-	e, err := start(ctx, *verbose, false, "", engine.Handlers{
-		Transfer: func(t engine.Transfer) { updates <- t }, Status: func(engine.Status) {},
-		Peers: func(p []discovery.Peer) { peers <- p },
+	e, err := start(ctx, common, false, "", engine.Handlers{
+		Transfer: func(t engine.Transfer) { updates <- t },
+		Peers:    func(p []discovery.Peer) { peers <- p },
 	})
+	defer finish(stop, e)
 	if err != nil {
 		return err
 	}
-	defer func() { stop(); e.Wait() }()
 
 	peer := discovery.Peer{Addr: *to, Device: nearby.Device{Name: *to}}
 	if !strings.Contains(*to, ":") {
@@ -171,9 +234,9 @@ func send(ctx context.Context, args []string) error {
 				return ctx.Err()
 			}
 		}
-		e.Look(false)
 	}
 	id := e.Send(peer, payload)
+	e.Look(false)
 	for t := range updates {
 		if t.ID != id {
 			continue
@@ -190,11 +253,13 @@ func receive(ctx context.Context, args []string) error {
 	fs := flag.NewFlagSet("receive", flag.ExitOnError)
 	yes := fs.Bool("yes", false, "accept everything without asking")
 	dir := fs.String("dir", "", "where to save files")
-	verbose := fs.Bool("v", false, "show details")
+	common := commonFlags(fs)
 	fs.Parse(args)
+	ctx, stop := context.WithCancel(ctx)
+	defer stop()
 	var e *engine.Engine
 	answers := make(chan int, 16)
-	e, err := start(ctx, *verbose, true, *dir, engine.Handlers{
+	e, err := start(ctx, common, true, *dir, engine.Handlers{
 		Peers: func([]discovery.Peer) {},
 		Status: func(s engine.Status) {
 			if s.Network != nil {
@@ -213,6 +278,7 @@ func receive(ctx context.Context, args []string) error {
 			}
 		},
 	})
+	defer finish(stop, e)
 	if err != nil {
 		return err
 	}
@@ -220,7 +286,6 @@ func receive(ctx context.Context, args []string) error {
 	for {
 		select {
 		case <-ctx.Done():
-			e.Wait()
 			return nil
 		case id := <-answers:
 			if *yes || ask() {
@@ -244,10 +309,10 @@ func show(t engine.Transfer) {
 	switch t.State {
 	case nearby.AwaitingConsent:
 		if t.Direction == engine.Sending {
-			fmt.Printf("Waiting for %s to accept. PIN %s\n", who, t.PIN)
+			fmt.Printf("Waiting for %s to accept.%s\n", who, pin(" PIN %s", t))
 			return
 		}
-		fmt.Printf("%s wants to share (PIN %s):\n", who, t.PIN)
+		fmt.Printf("%s wants to share%s:\n", who, pin(" (PIN %s)", t))
 		for _, it := range t.Items {
 			fmt.Printf("  %s (%d bytes)\n", it.Name, it.Size)
 		}
@@ -270,6 +335,14 @@ func show(t engine.Transfer) {
 			}
 		}
 	}
+}
+
+// pin is empty for AirDrop, which has none.
+func pin(format string, t engine.Transfer) string {
+	if t.PIN == "" {
+		return ""
+	}
+	return fmt.Sprintf(format, t.PIN)
 }
 
 func outcome(t engine.Transfer) error {

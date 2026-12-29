@@ -28,7 +28,7 @@ type incomingFile struct {
 
 func newIncomingFile(root, parent, name string, size int64) *incomingFile {
 	return &incomingFile{
-		name: safeFileName(name),
+		name: SafeFileName(name),
 		dir:  filepath.Join(root, safeSubdir(parent)),
 		size: size,
 	}
@@ -81,7 +81,7 @@ func (f *incomingFile) finish() error {
 	if err := f.part.Close(); err != nil {
 		return err
 	}
-	path, err := claimName(tmp, f.dir, f.name)
+	path, err := ClaimName(tmp, f.dir, f.name)
 	if err != nil {
 		return err
 	}
@@ -97,9 +97,9 @@ func (f *incomingFile) discard() {
 	}
 }
 
-// claimName moves tmp to dir/name without ever replacing a file that is there,
+// ClaimName moves tmp to dir/name without ever replacing a file that is there,
 // trying "name (1).ext" and so on.
-func claimName(tmp, dir, name string) (string, error) {
+func ClaimName(tmp, dir, name string) (string, error) {
 	ext := filepath.Ext(name)
 	stem := strings.TrimSuffix(name, ext)
 	if strings.HasSuffix(stem, ".tar") {
@@ -127,12 +127,12 @@ func claimName(tmp, dir, name string) (string, error) {
 	return "", fmt.Errorf("no free name for %s in %s", name, dir)
 }
 
-// safeFileName reduces a peer-supplied name to a plain file name. The peer
+// SafeFileName reduces a peer-supplied name to a plain file name. The peer
 // chooses it, so "../../.bashrc" and "/etc/passwd" have to end up as ordinary
 // files in the download folder.
-func safeFileName(name string) string {
+func SafeFileName(name string) string {
 	name = strings.ReplaceAll(name, "\\", "/")
-	name = cleanName(filepath.Base(name))
+	name = CleanName(filepath.Base(name))
 	name = strings.TrimLeft(name, ".")
 	if name == "" || name == "/" {
 		return "Received file"
@@ -153,7 +153,7 @@ func safeFileName(name string) string {
 func safeSubdir(p string) string {
 	var out []string
 	for part := range strings.SplitSeq(strings.ReplaceAll(p, "\\", "/"), "/") {
-		part = strings.TrimLeft(cleanName(part), ".")
+		part = strings.TrimLeft(CleanName(part), ".")
 		if part == "" {
 			continue
 		}
@@ -165,9 +165,9 @@ func safeSubdir(p string) string {
 	return filepath.Join(out...)
 }
 
-// freeSpace is how many bytes the user can still write under dir, or -1 when
+// FreeSpace is how many bytes the user can still write under dir, or -1 when
 // that is unknown.
-func freeSpace(dir string) int64 {
+func FreeSpace(dir string) int64 {
 	for {
 		var st syscall.Statfs_t
 		if err := syscall.Statfs(dir, &st); err == nil {
