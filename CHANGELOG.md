@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.0
 
 - GoShare for Windows 10 and 11: files, folders, links and text both ways with Android phones, a tray icon, notifications with buttons, and "Send to" in Explorer. It does not have AirDrop yet, and says which Wi-Fi card the computer has and whether that could do it.
 - On laptops with the Intel AX211 `8086:51f1`, Wi-Fi stays connected while AirDrop is on.

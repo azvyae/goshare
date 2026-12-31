@@ -28,7 +28,7 @@ document.addEventListener("keydown", (event) => event.key === "Escape" && (menu.
 // The download buttons. Browsers say which Linux this is less and less; Debian's package fits most, and the button
 // says what it is for.
 const { userAgent } = navigator;
-const kindHere = [["deb", /Ubuntu|Debian|Mint/i], ["rpm", /Fedora/i], ["arch", /\bArch\b|Manjaro/i]].find(([, name]) => name.test(userAgent))?.[0] ?? "deb";
+const kindHere = [["windows", /Windows NT/], ["deb", /Ubuntu|Debian|Mint/i], ["rpm", /Fedora/i], ["arch", /\bArch\b|Manjaro/i]].find(([, name]) => name.test(userAgent))?.[0] ?? "deb";
 const picks = [...document.querySelectorAll(".pick")].map(downloads);
 const packs = document.querySelector(".packs");
 if (packs) {

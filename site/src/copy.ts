@@ -1,5 +1,5 @@
 // Every sentence of the site. Text between backticks becomes code.
-import type { Kind, Lang, PageKey } from "./site";
+import { type Kind, type Lang, type PageKey, VERSION } from "./site";
 
 interface Help {
     title: string;
@@ -46,6 +46,9 @@ export interface Copy {
         lead: string;
         systems: Record<Kind, string>;
         then: string;
+        /** The same for Windows, where the installer is run by hand. */
+        thenWindows: string;
+        windows: string[];
         afterTitle: string;
         after: string[];
         needsTitle: string;
@@ -54,6 +57,7 @@ export interface Copy {
         check: string;
         removeTitle: string;
         remove: string;
+        removeWindows: string;
         sourceTitle: string;
         build: string;
     };
@@ -81,12 +85,12 @@ export const COPY: Record<Lang, Copy> = {
             home: {
                 title: "GoShare, Quick Share di Linux",
                 description:
-                    "Kirim foto, file, link, dan teks antara Linux dan HP Android lewat Quick Share. Di HP nggak perlu install apa-apa. Gratis dan open source.",
+                    "Kirim foto, file, link, dan teks antara Linux atau Windows dan HP Android lewat Quick Share. Di HP nggak perlu install apa-apa. Gratis dan open source.",
             },
             install: {
-                title: "Unduh GoShare untuk Ubuntu, Debian, Fedora, dan Arch",
+                title: "Unduh GoShare untuk Ubuntu, Fedora, Arch, dan Windows",
                 description:
-                    "Unduh paket .deb, .rpm, atau Arch, jalankan satu perintah, lalu laptop Linux lu muncul di Quick Share HP Android. Ada juga cara menghapusnya.",
+                    "Unduh paket Linux atau installer Windows, pasang, lalu laptop lu muncul di Quick Share HP Android. Ada juga syarat sistem dan cara menghapusnya.",
             },
             guides: {
                 title: "Panduan kirim file antara HP Android dan laptop",
@@ -107,11 +111,11 @@ export const COPY: Record<Lang, Copy> = {
         copy: "Salin",
         copied: "Tersalin",
         h1: ["Quick Share", "di Linux"],
-        lead: "Kirim foto, file, link, dan teks antara laptop Linux dan HP Android. Di HP nggak perlu install apa-apa, karena Quick Share-nya udah ada di sana. iPhone juga bisa, lewat AirDrop.",
+        lead: "Kirim foto, file, link, dan teks antara laptop Linux dan HP Android. Di HP nggak perlu install apa-apa, karena Quick Share-nya udah ada di sana. iPhone juga bisa, lewat AirDrop. Sekarang ada versi Windows-nya juga, tapi belum dengan AirDrop.",
         download: "Unduh GoShare",
         pick: { for: "Unduh untuk", others: "Pilih sistem lain", started: "Unduhan dimulai. Kalau nggak muncul, klik tombolnya lagi." },
         source: "Lihat kodenya",
-        facts: "Gratis dan open source. Untuk Ubuntu, Debian, Fedora, dan Arch.",
+        facts: "Gratis dan open source. Untuk Ubuntu, Debian, Fedora, Arch, dan Windows.",
         demo: {
             label: "Demo mengirim foto dari HP ke laptop",
             hint: "Lempar fotonya ke laptop",
@@ -154,7 +158,7 @@ export const COPY: Record<Lang, Copy> = {
             body: "`goshare-cli` ikut terpasang. Cocok buat skrip, atau komputer yang nggak punya layar.",
         },
         get: {
-            title: "Unduh buat Linux lu",
+            title: "Unduh buat laptop lu",
             body: "Satu paket, satu perintah.",
             all: "Lihat cara install-nya",
         },
@@ -171,7 +175,7 @@ export const COPY: Record<Lang, Copy> = {
         faq: {
             title: "Yang sering ditanya",
             items: [
-                ["Bisa buat iPhone?", "Bisa, lewat AirDrop, mulai versi 0.2.0. Syaratnya kartu Wi-Fi laptop lu mendukung, dan GoShare yang memeriksanya. Di banyak laptop Intel, Wi-Fi terputus selama AirDrop menyala."],
+                ["Bisa buat iPhone?", "Bisa kalau laptop lu pakai Linux, lewat AirDrop. Syaratnya kartu Wi-Fi laptop lu mendukung, dan GoShare yang memeriksanya. Di banyak laptop Intel, Wi-Fi terputus selama AirDrop menyala. Versi Windows belum punya AirDrop."],
                 ["Perlu internet?", "Nggak. Yang penting laptop dan HP ada di jaringan Wi-Fi yang sama."],
                 ["Harus punya Bluetooth?", "Nggak wajib. Tapi tanpa Bluetooth, ada HP yang nggak nemu laptop lu."],
                 ["Apa ini buatan Google?", "Bukan. GoShare ditulis ulang dari rquickshare, proyek open source, dan nggak ada hubungannya dengan Google. Quick Share adalah merek dagang Google."],
@@ -180,25 +184,33 @@ export const COPY: Record<Lang, Copy> = {
         },
         install: {
             title: "Unduh GoShare",
-            lead: "Unduh paketnya, buka terminal di folder unduhan, lalu jalankan satu perintah.",
-            systems: { deb: "Ubuntu dan Debian", rpm: "Fedora", arch: "Arch" },
+            lead: "Di Linux, unduh paketnya lalu jalankan satu perintah di terminal. Di Windows, unduh installernya lalu buka.",
+            systems: { deb: "Ubuntu dan Debian", rpm: "Fedora", arch: "Arch", windows: "Windows" },
             then: "Lalu jalankan ini",
+            thenWindows: "Lalu buka file-nya",
+            windows: [
+                "Buka `GoShare-" + VERSION + "-setup.exe` dari folder unduhan.",
+                "Installernya belum ditandatangani, jadi Windows bisa menahannya. Klik More info, lalu Run anyway.",
+                "Klik Yes waktu diminta izin administrator. Izin itu dipakai supaya firewall mengizinkan HP lu masuk.",
+            ],
             afterTitle: "Setelah terpasang",
             after: [
-                "Buka GoShare dari menu aplikasi.",
+                "Buka GoShare dari menu aplikasi atau menu Start.",
                 "Di HP, buka satu foto, pilih Bagikan, lalu Quick Share. Nama laptop lu harusnya muncul.",
-                "Mau GoShare siap sejak login? Nyalakan Start at Login di menu Preferences.",
+                "Mau GoShare siap sejak login? Nyalakan Start at Login di menu Preferences. Di Windows, namanya Start when I sign in di Settings.",
             ],
             needsTitle: "Yang dibutuhkan",
             needs: [
                 "Komputer Intel atau AMD 64-bit. Paket untuk ARM belum ada.",
                 "Ubuntu 26.04, Debian 13, Fedora 44, atau yang lebih baru. Arch yang sudah diperbarui juga bisa.",
+                "Di Windows: Windows 11, atau Windows 10 versi 2004 ke atas. AirDrop belum ada di sini.",
                 "Ubuntu 24.04 dan Linux Mint 22 belum bisa, karena libadwaita di sana masih versi 1.5 dan GoShare butuh 1.6.",
             ],
             checkTitle: "Periksa unduhan",
             check: "Paketnya dibuat oleh GitHub Actions langsung dari kode yang terbuka. Dengan GitHub CLI, lu bisa memastikan file yang diunduh memang berasal dari sana:",
             removeTitle: "Menghapus GoShare",
-            remove: "Setelan lu tetap ada di `~/.config/goshare`. Hapus folder itu kalau sudah nggak dibutuhkan.",
+            remove: "Setelan lu tetap ada di `~/.config/goshare`, atau `%AppData%\\goshare` di Windows. Hapus folder itu kalau sudah nggak dibutuhkan.",
+            removeWindows: "Buka Settings, Apps, Installed apps, cari GoShare, lalu Uninstall.",
             sourceTitle: "Build sendiri",
             build: "Butuh Go 1.26 atau yang lebih baru, tanpa compiler C. Hasilnya paket yang sama dengan yang diunduh, termasuk AirDrop. Di Fedora dan Arch, pasang file .rpm atau .pkg.tar.zst dari folder `dist`.",
         },
@@ -227,29 +239,29 @@ export const COPY: Record<Lang, Copy> = {
                 {
                     title: "Buka satu port di firewall",
                     body: [
-                        "GoShare biasanya memakai port yang berganti-ganti, jadi firewall yang aktif bisa memblokirnya. Tutup GoShare, tambahkan `\"port\": 53601` di `~/.config/goshare/config.json`, lalu izinkan port itu:",
+                        "Di Windows, installernya sudah mengurus ini. Di Linux, GoShare biasanya memakai port yang berganti-ganti, jadi firewall yang aktif bisa memblokirnya. Tutup GoShare, tambahkan `\"port\": 53601` di `~/.config/goshare/config.json`, lalu izinkan port itu:",
                     ],
                     code: FIREWALL,
                 },
                 {
                     title: "Kalau HP-nya iPhone",
                     body: [
-                        "Nyalakan AirDrop di jendela GoShare. Di iPhone, buka Pusat Kontrol dan setel AirDrop ke Semua Orang selama 10 Menit. Biarkan layarnya menyala.",
+                        "Ini baru bisa di Linux. Nyalakan AirDrop di jendela GoShare. Di iPhone, buka Pusat Kontrol dan setel AirDrop ke Semua Orang selama 10 Menit. Biarkan layarnya menyala.",
                         "Kalau GoShare bilang kartu Wi-Fi-nya nggak bisa, pakai kabel atau LocalSend. Firewall lu aktif? Izinkan port TCP 8771 di antarmuka `awdl0`.",
                     ],
                 },
                 {
                     title: "Lihat apa yang terjadi",
-                    body: ["Tutup GoShare sepenuhnya, lalu jalankan dari terminal. Semua yang terjadi di balik layar akan tampil di situ."],
+                    body: ["Tutup GoShare sepenuhnya, lalu jalankan dari terminal. Semua yang terjadi di balik layar akan tampil di situ. Di Windows, catatannya selalu ada di `%LocalAppData%\\GoShare\\goshare.log`."],
                     code: "goshare --verbose",
                 },
             ],
-            still: "Masih belum ketemu? Laporkan di GitHub. Sertakan nama distro, model HP, dan isi terminal dari langkah terakhir.",
+            still: "Masih belum ketemu? Laporkan di GitHub. Sertakan nama distro atau versi Windows, model HP, dan catatan dari langkah terakhir.",
             report: "Buat laporan",
         },
         lost: { title: "Halamannya nggak ada", body: "Alamatnya mungkin salah ketik, atau halamannya sudah pindah.", home: "Ke beranda" },
         foot: {
-            line: "Kirim file antara Linux dan HP.",
+            line: "Kirim file antara laptop dan HP.",
             changes: "Perubahan",
             license: "Lisensi GPL-3.0",
             by: "Dibuat Azvya Erstevan",
@@ -262,12 +274,12 @@ export const COPY: Record<Lang, Copy> = {
             home: {
                 title: "GoShare, Quick Share for Linux",
                 description:
-                    "Send photos, files, links and text between Linux and Android phones over Quick Share. Nothing to install on the phone. Free and open source.",
+                    "Send photos, files, links and text between Linux or Windows and Android phones over Quick Share. Nothing to install on the phone. Free and open source.",
             },
             install: {
-                title: "Install GoShare on Ubuntu, Debian, Fedora and Arch",
+                title: "Install GoShare on Ubuntu, Fedora, Arch and Windows",
                 description:
-                    "Download the .deb, .rpm or Arch package, run one command, and your Linux laptop shows up in Quick Share on Android. How to remove it is here too.",
+                    "Download the Linux package or the Windows installer, and your laptop shows up in Quick Share on Android. What it needs and how to remove it are here too.",
             },
             guides: {
                 title: "Guides: files between Android and Linux",
@@ -288,11 +300,11 @@ export const COPY: Record<Lang, Copy> = {
         copy: "Copy",
         copied: "Copied",
         h1: ["Quick Share", "for Linux"],
-        lead: "Send photos, files, links and text between your Linux laptop and an Android phone. There is nothing to install on the phone, because Quick Share is already there. iPhones work too, over AirDrop.",
+        lead: "Send photos, files, links and text between your Linux laptop and an Android phone. There is nothing to install on the phone, because Quick Share is already there. iPhones work too, over AirDrop. There is a Windows version now as well, without AirDrop so far.",
         download: "Get GoShare",
         pick: { for: "Download for", others: "Choose another system", started: "The download has started. If it hasn't, press the button again." },
         source: "See the code",
-        facts: "Free and open source. For Ubuntu, Debian, Fedora and Arch.",
+        facts: "Free and open source. For Ubuntu, Debian, Fedora, Arch and Windows.",
         demo: {
             label: "Demo of sending a photo from a phone to a laptop",
             hint: "Throw the photo at the laptop",
@@ -334,7 +346,7 @@ export const COPY: Record<Lang, Copy> = {
             title: "Works from a terminal too",
             body: "`goshare-cli` comes with it, for scripts and for computers without a screen.",
         },
-        get: { title: "Put it on your Linux", body: "One package, one command.", all: "See how to install it" },
+        get: { title: "Put it on your laptop", body: "One package, one command.", all: "See how to install it" },
         guides: {
             title: "Just need to move a file?",
             lead: "Ten short guides, including for people who don't use GoShare.",
@@ -348,7 +360,7 @@ export const COPY: Record<Lang, Copy> = {
         faq: {
             title: "Common questions",
             items: [
-                ["Does it work with an iPhone?", "Yes, over AirDrop, since version 0.2.0. Your laptop's Wi-Fi card has to support it, and GoShare tells you if it does. On many Intel laptops, Wi-Fi pauses while AirDrop is on."],
+                ["Does it work with an iPhone?", "Yes, from a Linux laptop, over AirDrop. Your laptop's Wi-Fi card has to support it, and GoShare tells you if it does. On many Intel laptops, Wi-Fi pauses while AirDrop is on. The Windows version has no AirDrop yet."],
                 ["Does it need the internet?", "No. The laptop and the phone only have to be on the same Wi-Fi network."],
                 ["Do I need Bluetooth?", "It is optional, but without it some phones will not find your laptop."],
                 ["Is this made by Google?", "No. GoShare is a rewrite of rquickshare, an open source project, and is not connected to Google. Quick Share is a trademark of Google."],
@@ -356,25 +368,33 @@ export const COPY: Record<Lang, Copy> = {
         },
         install: {
             title: "Install GoShare",
-            lead: "Download the package, open a terminal in your downloads folder, and run one command.",
-            systems: { deb: "Ubuntu and Debian", rpm: "Fedora", arch: "Arch" },
+            lead: "On Linux, download the package and run one command in a terminal. On Windows, download the installer and open it.",
+            systems: { deb: "Ubuntu and Debian", rpm: "Fedora", arch: "Arch", windows: "Windows" },
             then: "Then run this",
+            thenWindows: "Then open the file",
+            windows: [
+                "Open `GoShare-" + VERSION + "-setup.exe` in your downloads folder.",
+                "The installer is not signed yet, so Windows may hold it back. Choose More info, then Run anyway.",
+                "Choose Yes when it asks for administrator rights. It needs them to let phones through the firewall.",
+            ],
             afterTitle: "Once it is installed",
             after: [
-                "Open GoShare from the app menu.",
+                "Open GoShare from the app menu or the Start menu.",
                 "On the phone, open a photo, choose Share, then Quick Share. Your laptop's name should be there.",
-                "Want it ready from login? Turn on Start at Login in Preferences.",
+                "Want it ready from login? Turn on Start at Login in Preferences. On Windows it is Start when I sign in, under Settings.",
             ],
             needsTitle: "What you need",
             needs: [
                 "A 64-bit Intel or AMD computer. There is no package for ARM yet.",
                 "Ubuntu 26.04, Debian 13, Fedora 44 or later. An up-to-date Arch works too.",
+                "On Windows: Windows 11, or Windows 10 version 2004 or later. There is no AirDrop there yet.",
                 "Ubuntu 24.04 and Linux Mint 22 will not work: their libadwaita is version 1.5 and GoShare needs 1.6.",
             ],
             checkTitle: "Check the download",
             check: "GitHub Actions builds the packages straight from the public code. With the GitHub CLI you can confirm that your file came from there:",
             removeTitle: "Remove GoShare",
-            remove: "Your settings stay in `~/.config/goshare`. Delete that folder if you no longer need them.",
+            remove: "Your settings stay in `~/.config/goshare`, or `%AppData%\\goshare` on Windows. Delete that folder if you no longer need them.",
+            removeWindows: "Open Settings, Apps, Installed apps, find GoShare, and choose Uninstall.",
             sourceTitle: "Build it yourself",
             build: "You need Go 1.26 or later, and no C compiler. You get the same package as the download, AirDrop included. On Fedora and Arch, install the .rpm or .pkg.tar.zst from the `dist` folder.",
         },
@@ -403,29 +423,29 @@ export const COPY: Record<Lang, Copy> = {
                 {
                     title: "Open one port in the firewall",
                     body: [
-                        "GoShare normally uses a different port each time, so a firewall may block it. Quit GoShare, add `\"port\": 53601` to `~/.config/goshare/config.json`, then allow that port:",
+                        "On Windows the installer has done this. On Linux, GoShare normally uses a different port each time, so a firewall may block it. Quit GoShare, add `\"port\": 53601` to `~/.config/goshare/config.json`, then allow that port:",
                     ],
                     code: FIREWALL,
                 },
                 {
                     title: "If the phone is an iPhone",
                     body: [
-                        "Turn on AirDrop in the GoShare window. On the iPhone, open Control Center and set AirDrop to Everyone for 10 Minutes. Keep its screen on.",
+                        "This only works on Linux so far. Turn on AirDrop in the GoShare window. On the iPhone, open Control Center and set AirDrop to Everyone for 10 Minutes. Keep its screen on.",
                         "If GoShare says the Wi-Fi card can't do it, use a cable or LocalSend. With a firewall on, allow TCP port 8771 on the interface `awdl0`.",
                     ],
                 },
                 {
                     title: "See what is happening",
-                    body: ["Quit GoShare completely, then start it from a terminal. It prints everything it does."],
+                    body: ["Quit GoShare completely, then start it from a terminal. It prints everything it does. On Windows the log is always in `%LocalAppData%\\GoShare\\goshare.log`."],
                     code: "goshare --verbose",
                 },
             ],
-            still: "Still nothing? Report it on GitHub with your distro, the phone model, and what the terminal printed in the last step.",
+            still: "Still nothing? Report it on GitHub with your distro or Windows version, the phone model, and the log from the last step.",
             report: "Open a report",
         },
         lost: { title: "This page does not exist", body: "The address may be mistyped, or the page has moved.", home: "Go to the home page" },
         foot: {
-            line: "Send files between Linux and phones.",
+            line: "Send files between laptops and phones.",
             changes: "Changelog",
             license: "GPL-3.0 license",
             by: "Made by Azvya Erstevan",
