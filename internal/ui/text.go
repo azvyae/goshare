@@ -1,14 +1,26 @@
+// Package ui is what the user sees of GoShare. On Linux it is written against
+// GTK 4 and libadwaita. On Windows it is a page in WebView2, the browser part
+// that comes with the system.
 package ui
 
 import (
 	"fmt"
+	"path/filepath"
 	"strings"
 	"time"
 
 	"github.com/azvyae/goshare/internal/airdrop"
+	"github.com/azvyae/goshare/internal/ble"
+	"github.com/azvyae/goshare/internal/desktop"
 	"github.com/azvyae/goshare/internal/engine"
 	"github.com/azvyae/goshare/internal/nearby"
 )
+
+// Version is set at build time.
+var Version = "dev"
+
+// keep is how many ended transfers stay on the list.
+const keep = 50
 
 // size formats a number of bytes the way file managers do.
 func size(n int64) string {
@@ -274,4 +286,72 @@ func textKind(s string) nearby.ItemKind {
 		return nearby.KindURL
 	}
 	return nearby.KindText
+}
+
+// about describes what is going to be sent.
+func about(p nearby.Payload) (title, subtitle string, items []nearby.Item) {
+	if len(p.Files) == 0 {
+		return orElse(firstLine(p.Text), "Text"), "", []nearby.Item{{Kind: textKind(p.Text)}}
+	}
+	var total int64
+	for _, f := range p.Files {
+		items = append(items, nearby.Item{Kind: nearby.KindFile, Name: filepath.Base(f.Path)})
+		total += f.Size
+	}
+	return what(items), size(total), items
+}
+
+// problem is what keeps this computer from being found, in one sentence.
+func problem(s engine.Status) string {
+	switch {
+	case !s.Visible:
+		return ""
+	case s.Network != nil:
+		return "Phones cannot find this computer: " + s.Network.Error()
+	case s.Bluetooth == ble.StatusOff:
+		return "Bluetooth is off, so some phones may not find this computer"
+	}
+	return ""
+}
+
+// bluetoothOff is what that means when sending.
+func bluetoothOff(s airdrop.Status) string {
+	if s.State == airdrop.On {
+		return "Bluetooth is off, so an iPhone will not show up"
+	}
+	return "Bluetooth is off, so some phones may not show up"
+}
+
+// noteFor is the notification about a transfer, if it needs one. looking says
+// that the window is in front.
+func noteFor(t engine.Transfer, looking bool) (note desktop.Note, ok bool) {
+	receiving := t.Direction == engine.Receiving
+	switch {
+	case t.State == nearby.AwaitingConsent && receiving:
+		// Always, even with the window open: this one needs an answer.
+		note.Title = fmt.Sprintf("%s wants to share", t.Peer.DisplayName())
+		note.Body = what(t.Items)
+		if isFiles(t.Items) {
+			note.Body += " · " + size(t.Total)
+		}
+		note.Body += pin("\n", t)
+		note.Urgent = true
+	case !t.State.Over() || looking:
+		return note, false
+	case t.State == nearby.Finished:
+		note.Title = detail(t)
+		note.Body = what(t.Items)
+	case t.State == nearby.Failed:
+		note.Title = "Transfer failed"
+		note.Body = what(t.Items) + "\n" + detail(t)
+	case t.State == nearby.Rejected && !receiving:
+		note.Title = detail(t)
+		note.Body = what(t.Items)
+	default:
+		return note, false
+	}
+	for _, b := range buttons(t) {
+		note.Buttons = append(note.Buttons, desktop.Button{Action: b.action, Label: b.label})
+	}
+	return note, true
 }

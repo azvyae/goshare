@@ -1,6 +1,3 @@
-// Package desktop connects to the rest of the desktop: notifications, the tray
-// icon and starting at login. It uses only D-Bus and files, so it works on any
-// Linux desktop that follows the freedesktop.org standards.
 package desktop
 
 import (
@@ -11,24 +8,10 @@ import (
 	"github.com/godbus/dbus/v5"
 )
 
-// AppID names the app everywhere: the bus, the .desktop file and the icons.
-const AppID = "dev.azvya.GoShare"
-
 const (
 	notifyName = "org.freedesktop.Notifications"
 	notifyPath = "/org/freedesktop/Notifications"
 )
-
-// Button is an action on a notification.
-type Button struct{ Action, Label string }
-
-// Note is a notification.
-type Note struct {
-	Title   string
-	Body    string
-	Buttons []Button
-	Urgent  bool // stays until answered
-}
 
 // Notifier shows notifications. A note with the same key replaces the one
 // before it.

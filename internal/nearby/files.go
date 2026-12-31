@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
-	"syscall"
 )
 
 // partSuffix marks a file still being received.
@@ -100,6 +100,7 @@ func (f *incomingFile) discard() {
 // ClaimName moves tmp to dir/name without ever replacing a file that is there,
 // trying "name (1).ext" and so on.
 func ClaimName(tmp, dir, name string) (string, error) {
+	markDownloaded(tmp)
 	ext := filepath.Ext(name)
 	stem := strings.TrimSuffix(name, ext)
 	if strings.HasSuffix(stem, ".tar") {
@@ -132,8 +133,8 @@ func ClaimName(tmp, dir, name string) (string, error) {
 // files in the download folder.
 func SafeFileName(name string) string {
 	name = strings.ReplaceAll(name, "\\", "/")
-	name = CleanName(filepath.Base(name))
-	name = strings.TrimLeft(name, ".")
+	name = CleanName(path.Base(name))
+	name = systemName(strings.TrimLeft(name, "."))
 	if name == "" || name == "/" {
 		return "Received file"
 	}
@@ -153,30 +154,14 @@ func SafeFileName(name string) string {
 func safeSubdir(p string) string {
 	var out []string
 	for part := range strings.SplitSeq(strings.ReplaceAll(p, "\\", "/"), "/") {
-		part = strings.TrimLeft(CleanName(part), ".")
+		part = systemName(truncateUTF8(strings.TrimLeft(CleanName(part), "."), 200))
 		if part == "" {
 			continue
 		}
-		out = append(out, truncateUTF8(part, 200))
+		out = append(out, part)
 		if len(out) == 16 {
 			break
 		}
 	}
 	return filepath.Join(out...)
-}
-
-// FreeSpace is how many bytes the user can still write under dir, or -1 when
-// that is unknown.
-func FreeSpace(dir string) int64 {
-	for {
-		var st syscall.Statfs_t
-		if err := syscall.Statfs(dir, &st); err == nil {
-			return int64(st.Bavail) * st.Bsize
-		}
-		up := filepath.Dir(dir)
-		if up == dir {
-			return -1
-		}
-		dir = up
-	}
 }

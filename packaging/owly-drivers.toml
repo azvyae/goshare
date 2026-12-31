@@ -1,0 +1,6 @@
+# Intel AX211 8086:51f1: keep Wi-Fi connected while AirDrop is on, with a P2P
+# group owner on channel 6 beside the station, as on the 8086:51f0.
+[devices."8086:51f1"]
+status = "tested"
+mode = "concurrent"
+channels = [6]

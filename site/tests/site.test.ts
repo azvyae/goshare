@@ -73,13 +73,14 @@ test("the downloads are those of the version in VERSION, under the names the rel
     }
 });
 
-test("the download button offers every system, and the install page has the command for each", () => {
+test("the download button offers every system, and the install page says how to install each", () => {
     for (const lang of LANGS) {
         for (const key of ["home", "install"] as const) {
             const pick = /<div class="pick".+?<\/ul>/s.exec(read(fileOf(PATHS[key][lang])))?.[0] ?? "";
             for (const [kind, link] of Object.entries(PACKAGES)) expect(pick).toContain(`href="${key === "install" ? link : `${PATHS.install[lang]}#${kind}`}" data-kind="${kind}"`);
         }
         for (const [kind, command] of Object.entries(COMMANDS)) expect(read(fileOf(PATHS.install[lang]))).toMatch(new RegExp(`data-run="${kind}".+?data-copy="${command.replace(/[.+]/g, "\\$&")}"`, "s"));
+        expect(read(fileOf(PATHS.install[lang]))).toMatch(/data-run="windows".+?<ol><li>.*?GoShare-[\d.]+-setup\.exe/s);
     }
 });
 

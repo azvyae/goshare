@@ -10,7 +10,6 @@ import (
 	"log/slog"
 	"net"
 	"sync/atomic"
-	"syscall"
 	"time"
 
 	"github.com/azvyae/goshare/internal/pb/connections"
@@ -378,12 +377,21 @@ func (s *session) tellCancelled() {
 
 func (s *session) cancel() error {
 	s.tellCancelled()
-	return s.end(Cancelled, nil)
+	err := s.end(Cancelled, nil)
+	s.letArrive()
+	return err
 }
 
-// hangUp says goodbye and lets what we sent arrive before the socket goes.
+// hangUp says goodbye and lets it arrive.
 func (s *session) hangUp() {
 	_ = s.ch.send(disconnection())
+	s.letArrive()
+}
+
+// letArrive waits for the peer to close first. Closing a socket with data in
+// it that nobody read makes the peer lose the last we said, such as that the
+// transfer is cancelled.
+func (s *session) letArrive() {
 	if tcp, ok := s.conn.(*net.TCPConn); ok {
 		_ = tcp.CloseWrite()
 	}
@@ -397,6 +405,8 @@ func (s *session) hangUp() {
 			}
 		case <-timeout.C:
 			return
+		case <-s.ctx.Done():
+			return
 		}
 	}
 }
@@ -404,8 +414,7 @@ func (s *session) hangUp() {
 // isHangUp reports whether err is the peer closing the connection, as opposed
 // to something going wrong.
 func isHangUp(err error) bool {
-	return errors.Is(err, io.EOF) || errors.Is(err, errPlainDisconnect) ||
-		errors.Is(err, syscall.ECONNRESET) || errors.Is(err, syscall.EPIPE)
+	return errors.Is(err, io.EOF) || errors.Is(err, errPlainDisconnect) || wasReset(err)
 }
 
 // Friendly turns a transport error into something worth showing.

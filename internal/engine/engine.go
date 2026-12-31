@@ -126,7 +126,7 @@ func (e *Engine) Start(ctx context.Context) error {
 		Dir:  func() string { return e.store.Get().DownloadDir() },
 		Serve: func(in *airdrop.Inbound) {
 			id := e.newID()
-			in.OnUpdate = func(s nearby.Snapshot) { e.on.Transfer(Transfer{ID: id, Direction: Receiving, Snapshot: s}) }
+			in.OnUpdate = func(s nearby.Snapshot) { e.tell(Transfer{ID: id, Direction: Receiving, Snapshot: s}) }
 			e.run(id, in, in.Run, e.log.With("over", "AirDrop"))
 		},
 		Busy:     func() bool { return len(e.overAirDrop()) > 0 },
@@ -284,11 +284,23 @@ func (e *Engine) serve(c net.Conn, up *nearby.Upgrade) {
 	id := e.newID()
 	in := nearby.NewInbound(c, req, nearby.InboundConfig{
 		Dir:      func() string { return e.store.Get().DownloadDir() },
-		OnUpdate: func(s nearby.Snapshot) { e.on.Transfer(Transfer{ID: id, Direction: Receiving, Snapshot: s}) },
+		OnUpdate: func(s nearby.Snapshot) { e.tell(Transfer{ID: id, Direction: Receiving, Snapshot: s}) },
 		Log:      log,
 		Upgrade:  up,
 	})
 	e.run(id, in, in.Run, log)
+}
+
+// tell reports a transfer to the app, and keeps in the log how it ended.
+func (e *Engine) tell(t Transfer) {
+	if t.State.Over() {
+		way := "receiving"
+		if t.Direction == Sending {
+			way = "sending"
+		}
+		e.log.Info("transfer over", "way", way, "result", t.State.String(), "items", len(t.Items), "bytes", t.Done, "of", t.Total)
+	}
+	e.on.Transfer(t)
 }
 
 func (e *Engine) newID() int {
@@ -320,10 +332,10 @@ func (e *Engine) Send(p discovery.Peer, payload nearby.Payload) int {
 	if p.AirDrop {
 		out, err := airdrop.NewOutbound(p.Addr, p.Device, payload, e.self(), log)
 		if err != nil {
-			go e.on.Transfer(Transfer{ID: id, Direction: Sending, Snapshot: nearby.Snapshot{State: nearby.Failed, Peer: p.Device, Err: err}})
+			go e.tell(Transfer{ID: id, Direction: Sending, Snapshot: nearby.Snapshot{State: nearby.Failed, Peer: p.Device, Err: err}})
 			return id
 		}
-		out.OnUpdate = func(s nearby.Snapshot) { e.on.Transfer(Transfer{ID: id, Direction: Sending, Snapshot: s}) }
+		out.OnUpdate = func(s nearby.Snapshot) { e.tell(Transfer{ID: id, Direction: Sending, Snapshot: s}) }
 		e.mu.Lock()
 		e.running[id] = out // from now on, for the beacon
 		e.mu.Unlock()
@@ -336,7 +348,7 @@ func (e *Engine) Send(p discovery.Peer, payload nearby.Payload) int {
 	}
 	out := nearby.NewOutbound(p.Addr, p.Device, payload, nearby.OutboundConfig{
 		Self: e.self(), ID: e.id, Log: log,
-		OnUpdate: func(s nearby.Snapshot) { e.on.Transfer(Transfer{ID: id, Direction: Sending, Snapshot: s}) },
+		OnUpdate: func(s nearby.Snapshot) { e.tell(Transfer{ID: id, Direction: Sending, Snapshot: s}) },
 	})
 	go e.run(id, out, out.Run, log)
 	return id

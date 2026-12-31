@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"path/filepath"
 	"slices"
 	"strconv"
 	"unsafe"
@@ -342,16 +341,12 @@ func (w *window) showStatus() {
 	w.offerRow.SetSensitive(air.State == airdrop.Off)
 	w.offerRow.SetSubtitle(offerAirDrop(air))
 	w.looking.SetSubtitle(howToAppear(air))
-	problem := w.app.problem()
+	problem := problem(s)
 	if problem != "" {
 		w.banner.SetTitle(problem)
 	}
 	w.banner.SetRevealed(problem != "")
-	if air.State == airdrop.On {
-		w.sendBanner.SetTitle("Bluetooth is off, so an iPhone will not show up")
-	} else {
-		w.sendBanner.SetTitle("Bluetooth is off, so some phones may not show up")
-	}
+	w.sendBanner.SetTitle(bluetoothOff(air))
 	w.sendBanner.SetRevealed(s.Bluetooth == ble.StatusOff)
 }
 
@@ -478,21 +473,10 @@ func (w *window) removeTransfer(id int) {
 // showSendPage shows what is about to be sent and starts looking for devices.
 func (w *window) showSendPage() {
 	p := w.app.payload
-	if len(p.Files) == 0 {
-		w.content.SetTitle(orElse(firstLine(p.Text), "Text"))
-		w.content.SetSubtitle("")
-		w.icon.SetFromIconName(iconFor([]nearby.Item{{Kind: textKind(p.Text)}}))
-	} else {
-		var total int64
-		items := make([]nearby.Item, len(p.Files))
-		for i, f := range p.Files {
-			items[i] = nearby.Item{Kind: nearby.KindFile, Name: filepath.Base(f.Path)}
-			total += f.Size
-		}
-		w.content.SetTitle(what(items))
-		w.content.SetSubtitle(size(total))
-		w.icon.SetFromIconName(iconFor(items))
-	}
+	title, subtitle, items := about(p)
+	w.content.SetTitle(title)
+	w.content.SetSubtitle(subtitle)
+	w.icon.SetFromIconName(iconFor(items))
 	w.app.peers = nil
 	w.showPeers()
 	w.app.engine.Look(true)

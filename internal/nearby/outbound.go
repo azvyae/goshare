@@ -286,6 +286,10 @@ func (s *Outbound) loop() error {
 	consent := time.NewTimer(consentLimit)
 	defer consent.Stop()
 	s.heard = time.Now()
+	var (
+		broken error // why sending stopped
+		last   <-chan time.Time
+	)
 	for {
 		select {
 		case <-s.ctx.Done():
@@ -308,6 +312,12 @@ func (s *Outbound) loop() error {
 			s.heard = time.Now() // the peer is taking data
 			s.progress(n)
 		case err := <-s.sent:
+			if isHangUp(err) {
+				// They may have said why before they closed. That is still to
+				// be read.
+				broken, last = err, time.After(time.Second)
+				continue
+			}
 			if err != nil {
 				return err
 			}
@@ -315,6 +325,8 @@ func (s *Outbound) loop() error {
 			s.confirm = time.After(hangUpGrace)
 			s.snap.Done = s.snap.Total
 			s.report()
+		case <-last:
+			return broken
 		case <-s.confirm:
 			if s.goodbye {
 				return ErrNotConfirmed
@@ -446,7 +458,7 @@ func (s *Outbound) sendIntroduction() error {
 			Type:      fileType(mimeType).Enum(),
 		}
 		if f.Parent != "" {
-			m.ParentFolder = proto.String(f.Parent)
+			m.ParentFolder = proto.String(filepath.ToSlash(f.Parent))
 		}
 		in.FileMetadata = append(in.FileMetadata, m)
 	}
@@ -497,7 +509,7 @@ func (s *Outbound) sendFile(id int64, f OutFile, buf []byte) error {
 		FileName:    proto.String(name),
 	}
 	if f.Parent != "" {
-		header.ParentFolder = proto.String(f.Parent)
+		header.ParentFolder = proto.String(filepath.ToSlash(f.Parent))
 	}
 	var offset int64
 	for offset < f.Size {

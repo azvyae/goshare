@@ -59,6 +59,10 @@ contents:
     dst: /usr/share/dbus-1/system.d/io.github.t4t5.Owly.conf
   - src: dist/owly/usr/share/polkit-1/actions/io.github.t4t5.Owly.policy
     dst: /usr/share/polkit-1/actions/io.github.t4t5.Owly.policy
+  # Cards that Owly's own list does not have, or not in this mode.
+  - src: packaging/owly-drivers.toml
+    dst: /etc/owly/drivers.toml
+    type: config|noreplace
   - src: dist/owly/usr/share/doc/owly/LICENSE
     dst: /usr/share/doc/goshare/copyright.owly
 scripts:

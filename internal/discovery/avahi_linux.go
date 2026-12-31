@@ -1,17 +1,14 @@
-// Package discovery finds Quick Share devices on the local network and makes
-// this computer findable, through the system's Avahi daemon.
-//
-// Avahi already owns mDNS on the machine: it answers on every network, follows
-// Wi-Fi changes and says goodbye properly. A second responder inside this app
-// would compete with it for the same port.
 package discovery
+
+// On Linux this goes through the system's Avahi daemon, which already owns mDNS
+// on the machine: it answers on every network, follows Wi-Fi changes and says
+// goodbye properly. A second responder inside this app would compete with it
+// for the same port.
 
 import (
 	"context"
 	"errors"
 	"log/slog"
-	"net"
-	"net/netip"
 	"sort"
 	"strings"
 	"time"
@@ -31,11 +28,7 @@ const (
 
 	resultLocal = uint32(8) // published by this machine
 
-	retryAfter = 5 * time.Second
 )
-
-// IncludeSelf also lists devices on this computer, for tests.
-var IncludeSelf bool
 
 // ErrNoAvahi means neither finding nor being found can work over Wi-Fi.
 var ErrNoAvahi = errors.New("the Avahi service is not running")
@@ -60,44 +53,6 @@ var avahiRestarts = []dbus.MatchOption{
 	dbus.WithMatchInterface("org.freedesktop.DBus"),
 	dbus.WithMatchMember("NameOwnerChanged"),
 	dbus.WithMatchArg(0, avahi),
-}
-
-// Announcement is what other devices see of us.
-type Announcement struct {
-	ID     nearby.EndpointID
-	Device nearby.Device
-	Port   int
-}
-
-// Advertiser publishes this computer.
-type Advertiser struct {
-	Log *slog.Logger
-	// OnError reports a problem with publishing, or nil once it works.
-	OnError func(error)
-
-	want   chan *Announcement
-	repeat chan struct{}
-}
-
-func NewAdvertiser(log *slog.Logger, onError func(error)) *Advertiser {
-	return &Advertiser{Log: log, OnError: onError, want: make(chan *Announcement), repeat: make(chan struct{}, 1)}
-}
-
-// Set changes what is announced; nil hides this computer.
-func (a *Advertiser) Set(ctx context.Context, an *Announcement) {
-	select {
-	case a.want <- an:
-	case <-ctx.Done():
-	}
-}
-
-// Repeat announces again right away. A phone that just started looking may
-// have missed the announcement from when we became visible.
-func (a *Advertiser) Repeat() {
-	select {
-	case a.repeat <- struct{}{}:
-	default:
-	}
 }
 
 // Run keeps the announcement in place until ctx ends.
@@ -151,7 +106,7 @@ func (a *Advertiser) Run(ctx context.Context) error {
 			// A changed record is announced at once, and the salt in ours
 			// changes every time.
 			err := group.CallWithContext(ctx, avahiGroup+".UpdateServiceTxt", 0, anyInterface, anyProtocol, uint32(0),
-				nearby.MDNSName(want.ID), nearby.ServiceType, "", txt(want.Device)).Err
+				nearby.MDNSName(want.ID), nearby.ServiceType, "", [][]byte{[]byte(txt(want.Device))}).Err
 			if err != nil {
 				publish()
 			}
@@ -167,10 +122,6 @@ func (a *Advertiser) Run(ctx context.Context) error {
 	}
 }
 
-func txt(d nearby.Device) [][]byte {
-	return [][]byte{[]byte("n=" + nearby.EncodeTXT(nearby.EncodeEndpointInfo(d)))}
-}
-
 func (a *Advertiser) publish(ctx context.Context, conn *dbus.Conn, an *Announcement) (dbus.BusObject, error) {
 	var path dbus.ObjectPath
 	if err := conn.Object(avahi, "/").CallWithContext(ctx, avahiServer+".EntryGroupNew", 0).Store(&path); err != nil {
@@ -178,7 +129,7 @@ func (a *Advertiser) publish(ctx context.Context, conn *dbus.Conn, an *Announcem
 	}
 	g := conn.Object(avahi, path)
 	err := g.CallWithContext(ctx, avahiGroup+".AddService", 0, anyInterface, anyProtocol, uint32(0),
-		nearby.MDNSName(an.ID), nearby.ServiceType, "", "", uint16(an.Port), txt(an.Device)).Err
+		nearby.MDNSName(an.ID), nearby.ServiceType, "", "", uint16(an.Port), [][]byte{[]byte(txt(an.Device))}).Err
 	if err == nil {
 		err = g.CallWithContext(ctx, avahiGroup+".Commit", 0).Err
 	}
@@ -196,15 +147,6 @@ func avahiError(err error) error {
 		return ErrNoAvahi
 	}
 	return err
-}
-
-// Peer is a device we can send to.
-type Peer struct {
-	ID     nearby.EndpointID
-	Device nearby.Device
-	Addr   string // host:port
-	// AirDrop is for Apple devices, which speak that instead of Quick Share.
-	AirDrop bool
 }
 
 // Browse reports the devices on the network whenever they change, until ctx
@@ -324,7 +266,11 @@ func (b *browser) handle(ctx context.Context, s *dbus.Signal) bool {
 		if it == nil || isOwnAddress(address) && !IncludeSelf {
 			return false
 		}
-		p := parsePeer(k.name, address, port, records)
+		texts := make([]string, len(records))
+		for i, r := range records {
+			texts[i] = string(r)
+		}
+		p := parsePeer(k.name, address, port, texts)
 		if p == nil {
 			b.log.Debug("not a usable Quick Share device", "name", k.name, "address", address)
 			return false
@@ -337,28 +283,7 @@ func (b *browser) handle(ctx context.Context, s *dbus.Signal) bool {
 	return false
 }
 
-func parsePeer(name, address string, port uint16, records [][]byte) *Peer {
-	id, ok := nearby.ParseMDNSName(name)
-	addr, err := netip.ParseAddr(address)
-	if !ok || err != nil || port == 0 {
-		return nil
-	}
-	for _, r := range records {
-		n, ok := strings.CutPrefix(string(r), "n=")
-		if !ok {
-			continue
-		}
-		d, err := nearby.DecodeTXT(n)
-		if err != nil {
-			return nil
-		}
-		return &Peer{ID: id, Device: d, Addr: netip.AddrPortFrom(addr, port).String()}
-	}
-	return nil
-}
-
-// peers lists each device once. A device shows up per network and protocol,
-// and a phone that changed its ID stays around under the old one for a while.
+// peers are the devices found, the newest first.
 func (b *browser) peers() []Peer {
 	items := make([]*item, 0, len(b.found))
 	for _, it := range b.found {
@@ -367,34 +292,9 @@ func (b *browser) peers() []Peer {
 		}
 	}
 	sort.Slice(items, func(i, j int) bool { return items[i].seen > items[j].seen })
-	ids, addrs := make(map[nearby.EndpointID]bool), make(map[string]bool)
-	var out []Peer
-	for _, it := range items {
-		if ids[it.peer.ID] || addrs[it.peer.Addr] {
-			continue
-		}
-		ids[it.peer.ID], addrs[it.peer.Addr] = true, true
-		out = append(out, *it.peer)
+	out := make([]Peer, len(items))
+	for i, it := range items {
+		out[i] = *it.peer
 	}
-	sort.Slice(out, func(i, j int) bool {
-		a, b := out[i].Device.DisplayName(), out[j].Device.DisplayName()
-		if a != b {
-			return a < b
-		}
-		return out[i].Addr < out[j].Addr
-	})
-	return out
-}
-
-func isOwnAddress(address string) bool {
-	addrs, err := net.InterfaceAddrs()
-	if err != nil {
-		return false
-	}
-	for _, a := range addrs {
-		if n, ok := a.(*net.IPNet); ok && n.IP.String() == address {
-			return true
-		}
-	}
-	return false
+	return onceEach(out)
 }

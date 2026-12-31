@@ -21,7 +21,7 @@ export type PageKey = keyof typeof PATHS;
 export const PAGES = Object.keys(PATHS) as PageKey[];
 
 /** Day the pages last changed in substance. */
-export const UPDATED = "2026-12-29";
+export const UPDATED = "2026-12-31";
 
 export const VERSION = readFileSync(join(import.meta.dir, "../../VERSION"), "utf8").trim();
 const release = `${REPO}/releases/download/v${VERSION}`;
@@ -29,16 +29,19 @@ export const PACKAGES = {
     deb: `${release}/goshare_${VERSION}_amd64.deb`,
     rpm: `${release}/goshare-${VERSION}-1.x86_64.rpm`,
     arch: `${release}/goshare-${VERSION}-1-x86_64.pkg.tar.zst`,
+    windows: `${release}/GoShare-${VERSION}-setup.exe`,
 };
 export type Kind = keyof typeof PACKAGES;
+/** The systems where a command installs and removes it. On Windows people click, and the steps are in copy.ts. */
+export type Typed = Exclude<Kind, "windows">;
 /** What the files end in, as people know them. */
-export const FILES: Record<Kind, string> = { deb: ".deb", rpm: ".rpm", arch: ".pkg.tar.zst" };
-export const COMMANDS: Record<Kind, string> = {
+export const FILES: Record<Kind, string> = { deb: ".deb", rpm: ".rpm", arch: ".pkg.tar.zst", windows: ".exe" };
+export const COMMANDS: Record<Typed, string> = {
     deb: `sudo apt install ./goshare_${VERSION}_amd64.deb`,
     rpm: `sudo dnf install ./goshare-${VERSION}-1.x86_64.rpm`,
     arch: `sudo pacman -U goshare-${VERSION}-1-x86_64.pkg.tar.zst`,
 };
-export const REMOVE: Record<Kind, string> = {
+export const REMOVE: Record<Typed, string> = {
     deb: "sudo apt remove goshare",
     rpm: "sudo dnf remove goshare",
     arch: "sudo pacman -R goshare",

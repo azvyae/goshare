@@ -33,7 +33,7 @@ Add -v to see what happens underneath.
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Fprint(os.Stderr, usage)
+		fmt.Fprint(os.Stderr, usage+specialUsage)
 		os.Exit(2)
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -47,7 +47,10 @@ func main() {
 	case "receive":
 		err = receive(ctx, args)
 	default:
-		fmt.Fprint(os.Stderr, usage)
+		if special(cmd) {
+			return
+		}
+		fmt.Fprint(os.Stderr, usage+specialUsage)
 		os.Exit(2)
 	}
 	if err != nil {
