@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { render } from "../scripts/build";
 import { COPY } from "../src/copy";
 import { GUIDES } from "../src/guides";
-import { fileOf, LANGS, ORIGIN, PACKAGES, PAGES, PATHS, VERSION } from "../src/site";
+import { COMMANDS, fileOf, LANGS, ORIGIN, PACKAGES, PAGES, PATHS, VERSION } from "../src/site";
 
 const files = await render();
 const read = (path: string) => String(files.get(path));
@@ -70,6 +70,16 @@ test("the downloads are those of the version in VERSION, under the names the rel
         expect(link).toContain(`/v${VERSION}/`);
         expect(job).toContain(`dist/${link.split("/").at(-1)?.replace(VERSION, "${GITHUB_REF_NAME#v}")}"`);
         for (const lang of LANGS) expect(read(fileOf(PATHS.install[lang]))).toContain(link);
+    }
+});
+
+test("the download button offers every system, and the install page has the command for each", () => {
+    for (const lang of LANGS) {
+        for (const key of ["home", "install"] as const) {
+            const pick = /<div class="pick".+?<\/ul>/s.exec(read(fileOf(PATHS[key][lang])))?.[0] ?? "";
+            for (const [kind, link] of Object.entries(PACKAGES)) expect(pick).toContain(`href="${key === "install" ? link : `${PATHS.install[lang]}#${kind}`}" data-kind="${kind}"`);
+        }
+        for (const [kind, command] of Object.entries(COMMANDS)) expect(read(fileOf(PATHS.install[lang]))).toMatch(new RegExp(`data-run="${kind}".+?data-copy="${command.replace(/[.+]/g, "\\$&")}"`, "s"));
     }
 });
 
